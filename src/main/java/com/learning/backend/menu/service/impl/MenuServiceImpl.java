@@ -1,14 +1,19 @@
 package com.learning.backend.menu.service.impl;
 
+import com.learning.backend.common.exception.BusinessException;
 import com.learning.backend.common.exception.ResourceNotFoundException;
 import com.learning.backend.menu.dto.CategoryResponse;
+import com.learning.backend.menu.dto.MenuItemRequest;
 import com.learning.backend.menu.dto.MenuItemResponse;
+import com.learning.backend.menu.entity.Category;
 import com.learning.backend.menu.entity.MenuItem;
 import com.learning.backend.menu.mapper.MenuItemMapper;
 import com.learning.backend.menu.repository.CategoryRepository;
 import com.learning.backend.menu.repository.MenuItemRepository;
 import com.learning.backend.menu.service.MenuService;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -89,5 +94,48 @@ public class MenuServiceImpl implements MenuService {
         }
         List<MenuItem> list = menuItemRepository.findByCategoryIdAndDeletedFalse(categoryId);
         return list.stream().map(menuItemMapper::toResponse).toList();
+    }
+
+    /**
+     * BÀI TẬP NẤC 3 (Cơm — Tạo món ăn mới, ghi dữ liệu xuống DB):
+     * - Ngữ cảnh App Mobile: Quản lý bấm nút "Lưu món mới" trên màn hình Thêm món.
+     * - Yêu cầu cụ thể:
+     * 1. Gắn `@Override` và `@Transactional` (bắt buộc để ghi đè `readOnly = true`
+     * ở đầu class, cho phép `INSERT`).
+     * 2. Kiểm tra trùng mã món: gọi
+     * `menuItemRepository.existsByCodeIgnoreCaseAndDeletedFalse(request.getCode())`
+     * -> nếu `true`, ném `new BusinessException("Mã món đã tồn tại: " +
+     * request.getCode(), HttpStatus.CONFLICT)`.
+     * 3. Tìm danh mục theo `request.getCategoryId()`: gọi
+     * `categoryRepository.findById(request.getCategoryId())`
+     * -> nếu không có, `.orElseThrow(() -> new ResourceNotFoundException("Không tìm
+     * thấy danh mục với id: " + request.getCategoryId()))`.
+     * 4. Chuyển `request` sang Entity bằng `menuItemMapper.toEntity(request)`, gắn
+     * `category` bằng `item.setCategory(category)`.
+     * 5. Lưu xuống DB bằng `MenuItem saved = menuItemRepository.save(item);` rồi
+     * trả về `menuItemMapper.toResponse(saved)`.
+     * - Ví dụ luồng dữ liệu:
+     * + Input: `MenuItemRequest(categoryId=4, code="MON-011", name="Trà Sữa Trân
+     * Châu", price=35000, ...)`
+     * + Output: `MenuItemResponse` có `id=11`, `categoryName="Đồ uống"`,
+     * `statusLabel="Còn món"`.
+     * - Công cụ: `@Transactional`, `BusinessException(..., HttpStatus.CONFLICT)`,
+     * `ResourceNotFoundException`,
+     * `menuItemMapper.toEntity(request)`, `menuItemRepository.save(item)`.
+     */
+    // TODO (Nấc 3): Tự viết hàm `createMenuItem(MenuItemRequest request)` tại đây
+    @Override
+    @Transactional
+    public MenuItemResponse createMenuItem(MenuItemRequest item) {
+        if (menuItemRepository.existsByCodeIgnoreCaseAndDeletedFalse(item.getCode())) {
+            throw new BusinessException("Mã món đã tồn tại: " + item.getCode(), HttpStatus.CONFLICT);
+        }
+        Category category = categoryRepository.findById(item.getCategoryId()).orElseThrow(
+                () -> new ResourceNotFoundException("Không tìm thấy danh mục với id: " + item.getCategoryId()));
+        MenuItem menuItem = menuItemMapper.toEntity(item);
+        menuItem.setCategory(category);
+        MenuItem saved = menuItemRepository.save(menuItem);
+        return menuItemMapper.toResponse(saved);
+
     }
 }

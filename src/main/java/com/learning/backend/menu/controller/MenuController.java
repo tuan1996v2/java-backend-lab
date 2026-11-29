@@ -2,18 +2,25 @@ package com.learning.backend.menu.controller;
 
 import com.learning.backend.common.dto.ApiResponse;
 import com.learning.backend.menu.dto.CategoryResponse;
+import com.learning.backend.menu.dto.MenuItemRequest;
 import com.learning.backend.menu.dto.MenuItemResponse;
 import com.learning.backend.menu.service.MenuService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 import java.util.List;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 
 /**
  * Cửa ngõ nhận HTTP Request từ App Mobile cho phân hệ Thực đơn (/api/menu).
@@ -99,6 +106,33 @@ public class MenuController {
     @GetMapping("/by-category")
     public ApiResponse<List<MenuItemResponse>> getMenuByCategory(@RequestParam Long categoryId) {
         return ApiResponse.ok(menuService.getMenuItemsByCategory(categoryId));
+    }
+
+    /**
+     * BÀI TẬP NẤC 3 (Cơm — API POST tạo món ăn mới):
+     * - Ngữ cảnh App Mobile: App Quản lý gửi JSON lên `POST /api/menu` để thêm 1
+     * món mới vào thực đơn.
+     * - Yêu cầu cụ thể:
+     * 1. Gắn `@Operation(summary = "Tạo món ăn mới")`
+     * 2. Gắn `@PostMapping` (ăn theo đường dẫn gốc `/api/menu`)
+     * 3. Gắn `@ResponseStatus(HttpStatus.CREATED)` để trả đúng HTTP status `201
+     * Created`
+     * 4. Khai báo tham số `@Valid @RequestBody MenuItemRequest request`
+     * 5. Gọi `menuService.createMenuItem(request)` và trả về `ApiResponse.ok("Tạo
+     * món ăn thành công", ...)`
+     * - Ví dụ JSON gửi lên:
+     * `{ "categoryId": 4, "code": "MON-011", "name": "Trà Sữa Trân Châu", "price":
+     * 35000, "description": "Ít đường" }`
+     * - Công cụ: `@PostMapping`, `@ResponseStatus(HttpStatus.CREATED)`, `@Valid`,
+     * `@RequestBody`, `MenuItemRequest`.
+     */
+    // TODO (Nấc 3): Tự viết hàm `createMenuItem` tại đây
+
+    @Operation(summary = "Tạo món ăn mới")
+    @PostMapping()
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<MenuItemResponse> createMenuItem(@Valid @RequestBody MenuItemRequest request) {
+        return ApiResponse.ok("Tạo món ăn thành công", menuService.createMenuItem(request));
     }
 
 }

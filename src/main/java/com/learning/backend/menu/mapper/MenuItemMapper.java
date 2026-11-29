@@ -33,11 +33,10 @@ public interface MenuItemMapper {
 
     MenuItemResponse toResponse(MenuItem menuItem);
 
-    @Mapping(target = "status", defaultValue = "AVAILABLE")
-    MenuItem toEntity(MenuItemRequest request);
-
     // TODO 2: Viết hàm `MenuItem toEntity(MenuItemRequest request);`
     // (Các trường code, name, price, imageUrl, description, status trùng tên nhau
     // nên không cần @Mapping;
     // riêng `category` sẽ được Service tìm từ categoryId và gán vào sau.)
+    @Mapping(target = "status", defaultValue = "AVAILABLE")
+    MenuItem toEntity(MenuItemRequest request);
 }
