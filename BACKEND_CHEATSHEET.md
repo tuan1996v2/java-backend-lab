@@ -108,14 +108,22 @@ Không cần viết thêm 1 dòng code nào, bạn đã có sẵn:
 | | `@Valid` | Đứng cạnh `@RequestBody` | Bắt Spring check `@NotNull`, `@NotBlank`, `@DecimalMin`... trong DTO **trước khi chạy vào hàm**; sai tự trả `400 Bad Request`. |
 | | `@RequestHeader` | Trước tham số | Đọc HTTP Header (vd `Authorization`, `X-Branch-Id`). |
 
-### 3.2. Bảng ma trận: Phương thức HTTP nào đi với `@` nào? (Chuẩn REST Quốc tế — RFC 9110)
+### 3.2. Bảng ma trận: Phương thức HTTP nào đi với `@` nào? (Bảng tra cứu thực chiến — Chuẩn REST Quốc tế RFC 9110)
 
-| Method | Mục đích F&B | `@PathVariable` (`/{id}`) | `@RequestParam` (`?a=1`) | `@RequestBody` + `@Valid` | `@ResponseStatus` | Ghi chú JVM vs Hạ tầng mạng |
-| :--- | :--- | :---: | :---: | :---: | :--- | :--- |
-| **`@GetMapping`** | Đọc list, lọc, xem chi tiết | ✅ (`/{id}`) | ✅ (lọc, search, page) | ❌ **KHÔNG dùng** | Mặc định `200 OK` | `GET` có body bị Chrome `fetch` ném lỗi, iOS/Cloudflare/Proxy tự cắt body! |
-| **`@PostMapping`** | Tạo mới, đặt đơn, thanh toán, login | ⚠️ Hiếm (`/orders/{id}/items`) | ⚠️ Ít (trừ upload file) | ✅ **CÓ** | **`201 Created`** | **Không Idempotent:** Bấm 3 lần tạo 3 dòng. Nginx/Axios không dám tự retry! |
-| **`@PutMapping`** | Sửa **TOÀN BỘ** bản ghi `/{id}` | ✅ **CÓ** (`/{id}`) | ❌ Ít dùng | ✅ **CÓ** (full DTO) | Mặc định `200 OK` | **Idempotent:** Gửi lại 3 lần kết quả DB vẫn như 1. |
-| **`@PatchMapping`** | Sửa **1 PHẦN** (đổi `status`) | ✅ **CÓ** (`/{id}`) | ⚠️ Tùy chọn | ✅ Hoặc body nhỏ | Mặc định `200 OK` | Chuyên dùng đổi trạng thái nhanh (vd: Báo hết món, Bếp nấu xong). |
-| **`@DeleteMapping`** | Xóa / Xóa mềm `/{id}` | ✅ **CÓ** (`/{id}`) | ⚠️ Ít (`?reason=...`) | ❌ **KHÔNG dùng** | `200 OK` / `204` | Proxy hay cắt body của `DELETE`; truyền `id` qua URL. |
+| Annotation Method | Mục đích F&B | Mobile `axios` gọi sao? | `@PathVariable` (`/{id}`) | `@RequestParam` (`?a=1`) | `@RequestBody` + `@Valid` | `@ResponseStatus` thường dùng | Ví dụ chữ ký hàm thật & Ghi chú hạ tầng mạng |
+| :--- | :--- | :--- | :---: | :---: | :---: | :--- | :--- |
+| **`@GetMapping`** | Lấy list, lọc, xem chi tiết | `axios.get('/api/menu', { params })` | ✅ (`/{id}`) | ✅ (lọc, search, page) | ❌ **KHÔNG dùng** | Mặc định `200 OK` | `getDetail(@PathVariable Long id)` / `getByCat(@RequestParam Long categoryId)`<br>*(Chrome `fetch` lỗi, iOS/Cloudflare/Proxy tự cắt body của `GET`!)* |
+| **`@PostMapping`** | Tạo mới, đặt đơn, thanh toán, login | `axios.post('/api/menu', body)` | ⚠️ Hiếm (`/orders/{id}/items`) | ⚠️ Ít (trừ upload file) | ✅ **BẮT BUỘC** | **`HttpStatus.CREATED` (`201`)** | `createMenuItem(@Valid @RequestBody MenuItemRequest req)`<br>*(Không Idempotent: bấm 3 lần tạo 3 dòng. Nginx/Axios không dám tự retry!)* |
+| **`@PutMapping`** | Sửa **TOÀN BỘ** bản ghi `/{id}` | `axios.put('/api/menu/3', body)` | ✅ **CÓ** (`/{id}`) | ❌ Ít dùng | ✅ **CÓ** (full DTO) | Mặc định `200 OK` | `update(@PathVariable Long id, @Valid @RequestBody MenuItemRequest req)` |
+| **`@PatchMapping`** | Sửa **1 PHẦN** (đổi `status`) | `axios.patch('/api/menu/3/status', body)` | ✅ **CÓ** (`/{id}`) | ⚠️ Tùy chọn | ✅ Hoặc body nhỏ | Mặc định `200 OK` | `changeStatus(@PathVariable Long id, @RequestParam MenuItemStatus status)` |
+| **`@DeleteMapping`** | Xóa / Xóa mềm `/{id}` | `axios.delete('/api/menu/3')` | ✅ **CÓ** (`/{id}`) | ⚠️ Ít (`?reason=...`) | ❌ **KHÔNG dùng** | `200 OK` / `204 NO_CONTENT` | `delete(@PathVariable Long id)`<br>*(Proxy hay cắt body của `DELETE`; truyền `id` qua URL.)* |
+
+### 3.3. `POST` vs `PUT` vs `PATCH` khác nhau như thế nào? Khi nào dùng cái nào?
+
+| Method | Bản chất | Bấm 3 lần liên tiếp (Idempotency) | Trường hợp thực tế trong App Nhà hàng (F&B) |
+| :--- | :--- | :--- | :--- |
+| **`POST`** | **Tạo mới hoàn toàn** 1 bản ghi (hoặc thực hiện 1 giao dịch mới) | ❌ Sinh ra **3 bản ghi mới** (hoặc **tạo 3 đơn hàng / trừ tiền 3 lần**!) | • Tạo món mới (`POST /api/menu`)<br>• Khách đặt đơn mới (`POST /api/orders`)<br>• Thêm món vào đơn (`POST /api/orders/5/items`)<br>• **Login** (`POST /api/auth/login` — giấu password vào Body HTTPS) |
+| **`PUT`** | **Thay thế TOÀN BỘ** bản ghi `/{id}` bằng một phiên bản mới | ✅ **An toàn** — gửi 3 lần vẫn cho đúng 1 kết quả cuối cùng trên dòng đó | • Màn hình **"Chỉnh sửa món ăn"** ở App Quản lý: form đã load đủ `categoryId, code, name, price, description, status`, sửa xong gửi **nguyên bộ JSON đầy đủ** lên `PUT /api/menu/3` |
+| **`PATCH`** | **Cập nhật MỘT PHẦN** (chỉ sửa 1–2 cột, các cột khác giữ nguyên) | ✅ **An toàn** (khi gán giá trị cố định như set `status`) | • Đầu bếp gạt công tắc **"Báo hết món"**: chỉ đổi đúng `status = OUT_OF_STOCK` (`PATCH /api/menu/3/status`), không cần gửi lại tên/giá/mô tả!<br>• Bếp bấm **"Nấu xong"** (`PATCH /api/kitchen/items/12/status`) |
 
 > **Sự thật kỹ thuật cần nhớ:** Bên trong Java/Spring Boot thuần túy, `@PostMapping` / `@PutMapping` / `@PatchMapping` **chỉ là nhãn điều hướng routing**, code lưu DB hoàn toàn giống nhau do bạn viết ở Service. Nhưng ở **lớp hạ tầng bên ngoài** (Nginx `proxy_next_upstream`, CDN cache, CORS Preflight, Client Axios/React Query retry) và **hợp đồng giao tiếp giữa team Mobile – Backend – QA**, phân biệt đúng 5 Method là bắt buộc để không gây tai nạn dữ liệu (như tạo trùng đơn hàng / trừ tiền 2 lần).

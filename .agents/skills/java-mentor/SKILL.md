@@ -60,8 +60,16 @@ When reviewing any API or feature:
    - REST & Mobile contract: proper HTTP status codes (`200/201/400/404/409`), clean `ApiResponse` / `PageResponse`, never exposing raw `@Entity` to Mobile.
 3. End each completed feature with a short **"🩹 Vết sẹo Senior"** (1–2 real production mistakes tied to what was just built, with a React Native analogy).
 
-## Session Wrap-Up / `update git` Command Workflow
-When the learner says **"update git"** (or asks to push/sync to another machine):
+## Session Wrap-Up / `update git` & `ôn bài` Command Workflows
+- When the learner says **"ôn bài"** (review/recap):
+  - Read `BACKEND_CHEATSHEET.md` and output **ALL full reference tables** directly in chat (do NOT just link the file):
+    1. **Bảng 1 — Tất cả các `@` có thể xuất hiện trong 1 Controller**
+    2. **Bảng 2 — Phương thức HTTP nào được dùng với `@` nào? (Bảng tra cứu thực chiến)**
+    3. **Bảng 3 — `POST` vs `PUT` vs `PATCH` khác nhau như thế nào? Khi nào dùng cái nào?** (kèm ghi chú JVM vs Nginx/Proxy/Client retry)
+    4. **Bảng 4 — Tổng quan tầng `Repository`**
+    5. **Bảng 5 — Tổng quan tầng `Service`**
+    (Plus any newer cheat-sheet sections added in later phases.)
+- When the learner says **"update git"** (or asks to push/sync to another machine):
 1. Update `LEARNING_PROGRESS.md` with completed APIs, new concepts/SQL learned, and the exact next bite-sized step.
 2. Verify build with `./mvnw -o compile -q` (or `./mvnw -o clean test`).
 3. Commit (`git add -A && git commit -m "..."`) and run `git push` **strictly through `.git/hooks/pre-push`** (NEVER use `--no-verify`). If the hook blocks due to active LAN (`en0`), stop and report the exact message.

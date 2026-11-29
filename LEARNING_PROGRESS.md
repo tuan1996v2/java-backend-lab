@@ -1,10 +1,10 @@
 # Nhật ký học tập & Đồng bộ ngữ cảnh (`java-backend-lab`)
 
-> **Hướng dẫn tiếp tục trên máy khác (Mac mini ở nhà):**
+> **Hướng dẫn tiếp tục trên máy khác (Mac mini ở nhà / máy công ty):**
 > 1. `git pull`
 > 2. Mở Antigravity chat mới và nhắn:
->    **"tiếp tục học"** *(hoặc **"bài tiếp theo"**)*
-> Mentor sẽ tự đọc file này + `AGENTS.md` + `SKILL.md` và nối đúng ngay bước đang dở!
+>    - **`"ôn bài"`** $\rightarrow$ Mentor sẽ **in lại đầy đủ toàn bộ các bảng trong [BACKEND_CHEATSHEET.md](BACKEND_CHEATSHEET.md)** (Tất cả `@` trong `Controller`, Bảng ma trận phương thức HTTP dùng `@` nào, `POST` vs `PUT` vs `PATCH`, Bảng tổng quan `Repository`, Bảng tổng quan `Service`) trực tiếp ra chat để bạn đọc lại!
+>    - **`"tiếp tục học"`** *(hoặc **`"bài tiếp theo"`**)* $\rightarrow$ Mentor nối đúng ngay bước đang dở!
 > *(Muốn ôn lại bài tập Java Core lúc rảnh: `git checkout practice/java-core`)*
 
 ---

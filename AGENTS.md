@@ -12,6 +12,7 @@
 
 ## Current Project & Architecture
 - Đọc [LEARNING_PROGRESS.md](./LEARNING_PROGRESS.md) và kích hoạt skill `java-mentor` (tại `.agents/skills/java-mentor/SKILL.md`) ngay khi bắt đầu phiên học mới trên bất kỳ máy nào.
+- Khi người dùng nhắn **`ôn bài`**: đọc [BACKEND_CHEATSHEET.md](./BACKEND_CHEATSHEET.md) và **xuất đầy đủ các bảng tổng quan trực tiếp ra chat** để người học đọc lại ngay (gồm: Tất cả `@` trong `Controller`, Bảng ma trận HTTP Method dùng `@` nào, `POST` vs `PUT` vs `PATCH` khác nhau & khi nào dùng, Bảng tổng quan `Repository`, và Bảng tổng quan `Service` — cùng các bảng của giai đoạn mới sau này).
 - **Dự án thực hành:** **Restaurant Backend (F&B)** theo kiến trúc **Modular Monolith (Package by Feature)**: `common/`, `menu/`, `table/`, `order/`, `kitchen/`, `payment/`, `auth/`, `inventory/` (chỉ tạo từng folder khi bước vào đúng giai đoạn, không tạo file rỗng trước).
 - **Nhánh học Java Core:** Toàn bộ bài tập Core Java (Module 1–5 + `StreamQuickDrill`) được lưu an toàn trên nhánh `practice/java-core` để người học checkout ôn lúc rảnh.
 - **Không ép viết JUnit test** cho từng API CRUD nhỏ — ưu tiên verify bằng Swagger UI + H2 Console + `./mvnw -o clean test` (context boot check).
