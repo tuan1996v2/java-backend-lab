@@ -1,5 +1,6 @@
 package com.learning.backend.menu.service.impl;
 
+import com.learning.backend.common.dto.PageResponse;
 import com.learning.backend.common.exception.BusinessException;
 import com.learning.backend.common.exception.ResourceNotFoundException;
 import com.learning.backend.menu.dto.CategoryResponse;
@@ -7,16 +8,22 @@ import com.learning.backend.menu.dto.MenuItemRequest;
 import com.learning.backend.menu.dto.MenuItemResponse;
 import com.learning.backend.menu.entity.Category;
 import com.learning.backend.menu.entity.MenuItem;
+import com.learning.backend.menu.entity.MenuItemStatus;
 import com.learning.backend.menu.mapper.MenuItemMapper;
 import com.learning.backend.menu.repository.CategoryRepository;
 import com.learning.backend.menu.repository.MenuItemRepository;
+import com.learning.backend.menu.repository.MenuItemSpecification;
 import com.learning.backend.menu.service.MenuService;
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.math.BigDecimal;
 import java.util.List;
 
 @Service
@@ -58,11 +65,16 @@ public class MenuServiceImpl implements MenuService {
      * `menuItemRepository.findAll().stream().map(menuItemMapper::toResponse).toList()`
      */
     @Override
-    public List<MenuItemResponse> getAllMenuItems() {
-        return menuItemRepository.findAll()
-                .stream()
-                .map(menuItemMapper::toResponse)
-                .toList();
+    public PageResponse<MenuItemResponse> getAllMenuItems(Pageable pageable) {
+        Page<MenuItemResponse> page = menuItemRepository.findByDeletedFalse(pageable).map(menuItemMapper::toResponse);
+        return PageResponse.from(page);
+    }
+
+    @Override
+    public PageResponse<MenuItemResponse> getAllMenuItemsByStatus(MenuItemStatus status, Pageable pageable) {
+        Page<MenuItemResponse> page = menuItemRepository.findByStatusAndDeletedFalse(status, pageable)
+                .map(menuItemMapper::toResponse);
+        return PageResponse.from(page);
     }
 
     /** Hàm xem chi tiết 1 món (code bạn đã tự viết chuẩn 100%) */
@@ -87,13 +99,14 @@ public class MenuServiceImpl implements MenuService {
      * `.stream().map(menuItemMapper::toResponse).toList()`.
      */
     @Override
-    public List<MenuItemResponse> getMenuItemsByCategory(Long categoryId) {
+    public PageResponse<MenuItemResponse> getMenuItemsByCategory(Long categoryId, Pageable pageable) {
         // TODO: Gọi repository và map sang MenuItemResponse
         if (categoryId == null) {
-            return List.of();
+            return PageResponse.from(Page.empty(pageable));
         }
-        List<MenuItem> list = menuItemRepository.findByCategoryIdAndDeletedFalse(categoryId);
-        return list.stream().map(menuItemMapper::toResponse).toList();
+        Page<MenuItemResponse> list = menuItemRepository.findByCategoryIdAndDeletedFalse(categoryId, pageable)
+                .map(menuItemMapper::toResponse);
+        return PageResponse.from(list);
     }
 
     /**
@@ -137,5 +150,13 @@ public class MenuServiceImpl implements MenuService {
         MenuItem saved = menuItemRepository.save(menuItem);
         return menuItemMapper.toResponse(saved);
 
+    }
+
+    @Override
+    public PageResponse<MenuItemResponse> searchMenuItems(String keyword, Long categoryId, BigDecimal minPrice,
+            BigDecimal maxPrice, MenuItemStatus status, Pageable pageable) {
+        Specification<MenuItem> spec = MenuItemSpecification.filter(keyword, categoryId, minPrice, maxPrice, status);
+        Page<MenuItemResponse> page = menuItemRepository.findAll(spec, pageable).map(menuItemMapper::toResponse);
+        return PageResponse.from(page);
     }
 }

@@ -1,10 +1,15 @@
 package com.learning.backend.menu.service;
 
+import com.learning.backend.common.dto.PageResponse;
 import com.learning.backend.menu.dto.CategoryResponse;
 import com.learning.backend.menu.dto.MenuItemRequest;
 import com.learning.backend.menu.dto.MenuItemResponse;
+import com.learning.backend.menu.entity.MenuItemStatus;
 
+import java.math.BigDecimal;
 import java.util.List;
+
+import org.springframework.data.domain.Pageable;
 
 /**
  * Hợp đồng nghiệp vụ của phân hệ Thực đơn (Bắt đầu từ đơn giản nhất: lấy List
@@ -14,12 +19,17 @@ public interface MenuService {
 
     List<CategoryResponse> getCategories();
 
-    List<MenuItemResponse> getAllMenuItems();
+    PageResponse<MenuItemResponse> getAllMenuItems(Pageable pageable);
+
+    PageResponse<MenuItemResponse> searchMenuItems(String keyword, Long categoryId, BigDecimal minPrice,
+            BigDecimal maxPrice, MenuItemStatus status, Pageable pageable);
+
+    PageResponse<MenuItemResponse> getAllMenuItemsByStatus(MenuItemStatus status, Pageable pageable);
 
     MenuItemResponse getMenuItemDetail(Long id);
 
-    List<MenuItemResponse> getMenuItemsByCategory(Long categoryId);
+    PageResponse<MenuItemResponse> getMenuItemsByCategory(Long categoryId, Pageable pageable);
 
-    // TODO (Nấc 3): Khai báo hàm tạo món ăn mới:
     MenuItemResponse createMenuItem(MenuItemRequest request);
+
 }

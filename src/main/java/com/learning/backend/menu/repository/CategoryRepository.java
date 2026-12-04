@@ -7,19 +7,20 @@ import java.util.List;
 
 /**
  * Tầng giao tiếp với bảng "categories" trong Database.
- * Chỉ cần khai báo interface (không cần viết class impl!) — Spring Data JPA tự sinh code thực thi.
+ * Chỉ cần khai báo interface (không cần viết class impl!) — Spring Data JPA tự
+ * sinh code thực thi.
  *
  * - JpaRepository<Category, Long>:
- *   + Category: Entity (bảng) cần thao tác
- *   + Long: Kiểu dữ liệu của Khóa chính (id) trong BaseEntity
+ * + Category: Entity (bảng) cần thao tác
+ * + Long: Kiểu dữ liệu của Khóa chính (id) trong BaseEntity
  */
 public interface CategoryRepository extends JpaRepository<Category, Long> {
 
     /**
      * Spring tự dịch tên hàm này thành câu SQL:
-     *   SELECT * FROM categories
-     *   WHERE branch_id = ? AND active = true AND deleted = false
-     *   ORDER BY sort_order ASC
+     * SELECT * FROM categories
+     * WHERE branch_id = ? AND active = true AND deleted = false
+     * ORDER BY sort_order ASC
      */
     List<Category> findByBranchIdAndActiveTrueAndDeletedFalseOrderBySortOrderAsc(Long branchId);
 }

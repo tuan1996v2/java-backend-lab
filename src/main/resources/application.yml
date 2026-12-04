@@ -28,6 +28,12 @@ spring:
       hibernate:
         format_sql: true
 
+  # Chặn trần kích thước trang (tránh client truyền ?size=1000000 gây sập RAM)
+  data:
+    web:
+      pageable:
+        max-page-size: 100
+
 # Cấu hình Swagger / OpenAPI: http://localhost:8080/swagger-ui.html
 springdoc:
   api-docs:

@@ -1,10 +1,13 @@
 package com.learning.backend.menu.repository;
 
 import com.learning.backend.menu.entity.MenuItem;
+import com.learning.backend.menu.entity.MenuItemStatus;
 
 import java.util.List;
 import java.util.Optional;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 
@@ -47,6 +50,10 @@ public interface MenuItemRepository
      * categoryId);`
      */
     // TODO: Viết chữ ký hàm `findByCategoryIdAndDeletedFalse` tại đây
-    List<MenuItem> findByCategoryIdAndDeletedFalse(Long categoryId);
+    Page<MenuItem> findByCategoryIdAndDeletedFalse(Long categoryId, Pageable pageable);
+
+    Page<MenuItem> findByDeletedFalse(Pageable pageable);
+
+    Page<MenuItem> findByStatusAndDeletedFalse(MenuItemStatus status, Pageable pageable);
 
 }
