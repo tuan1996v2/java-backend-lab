@@ -46,12 +46,16 @@
 - **Entity & DTO:** [OrderStatus.java](src/main/java/com/learning/backend/order/entity/OrderStatus.java), [Order.java](src/main/java/com/learning/backend/order/entity/Order.java), [OrderItem.java](src/main/java/com/learning/backend/order/entity/OrderItem.java), [CreateOrderRequest.java](src/main/java/com/learning/backend/order/dto/CreateOrderRequest.java), [CreateOrderItemRequest.java](src/main/java/com/learning/backend/order/dto/CreateOrderItemRequest.java), [OrderResponse.java](src/main/java/com/learning/backend/order/dto/OrderResponse.java), [OrderItemResponse.java](src/main/java/com/learning/backend/order/dto/OrderItemResponse.java).
 - **Service & Controller:** [OrderRepository.java](src/main/java/com/learning/backend/order/repository/OrderRepository.java), [OrderItemRepository.java](src/main/java/com/learning/backend/order/repository/OrderItemRepository.java), [OrderService.java](src/main/java/com/learning/backend/order/service/OrderService.java), [OrderServiceImpl.java](src/main/java/com/learning/backend/order/service/impl/OrderServiceImpl.java), [OrderController.java](src/main/java/com/learning/backend/order/controller/OrderController.java) (`GET /api/orders/{id}` và `POST /api/orders` với `@Transactional`, Snapshot giá, `BigDecimal`, `UUID.randomUUID()`).
 
+### F. Phân hệ Bếp & Thu ngân `kitchen/`, `payment/` (Giai đoạn 3 — HOÀN THÀNH)
+- **Bếp (`kitchen/`):** [KitchenItemStatus.java](src/main/java/com/learning/backend/kitchen/entity/KitchenItemStatus.java) (Enum State Machine `canTransitionTo`: `PENDING -> COOKING -> READY -> SERVED`), [KitchenService.java](src/main/java/com/learning/backend/kitchen/service/KitchenService.java), [KitchenServiceImpl.java](src/main/java/com/learning/backend/kitchen/service/impl/KitchenServiceImpl.java), [KitchenController.java](src/main/java/com/learning/backend/kitchen/controller/KitchenController.java) (`PATCH /api/kitchen/items/{id}/status`).
+- **Thu ngân (`payment/`):** [PaymentMethod.java](src/main/java/com/learning/backend/payment/entity/PaymentMethod.java), [Payment.java](src/main/java/com/learning/backend/payment/entity/Payment.java) (`unique = true` trên `orderId`), [CheckoutRequest.java](src/main/java/com/learning/backend/payment/dto/CheckoutRequest.java), [PaymentResponse.java](src/main/java/com/learning/backend/payment/dto/PaymentResponse.java), [PaymentRepository.java](src/main/java/com/learning/backend/payment/repository/PaymentRepository.java), `OrderRepository.findByIdWithLock` (`@Lock(LockModeType.PESSIMISTIC_WRITE)`), [PaymentService.java](src/main/java/com/learning/backend/payment/service/PaymentService.java), [PaymentServiceImpl.java](src/main/java/com/learning/backend/payment/service/impl/PaymentServiceImpl.java), [PaymentController.java](src/main/java/com/learning/backend/payment/controller/PaymentController.java) (`POST /api/payments/checkout` tính VAT `RoundingMode.HALF_UP` + giải phóng bàn).
+
 ---
 
 ## 3. ĐÚNG ĐIỂM DỪNG & BƯỚC TIẾP THEO KHI NHẮN `"tiếp tục học"` / `"bài tiếp theo"`
-1. **Giai đoạn 3: Bếp & Thu ngân (`kitchen/`, `payment/`):**
-   - `PATCH /api/kitchen/items/{id}/status` (Enum State Machine).
-   - Checkout VAT + Voucher + Lock chống thanh toán trùng.
+1. **Giai đoạn 4: Auth & DB thật (`auth/`):**
+   - Login JWT + RBAC phân quyền (Khách / Bếp / Thu ngân / Quản lý).
+   - Chuyển H2 → PostgreSQL + Flyway `.sql`.
 
 ---
 
