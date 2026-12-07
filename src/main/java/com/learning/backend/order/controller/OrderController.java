@@ -1,7 +1,9 @@
 package com.learning.backend.order.controller;
 
 import com.learning.backend.common.dto.ApiResponse;
+import com.learning.backend.common.dto.PageResponse;
 import com.learning.backend.order.dto.CreateOrderRequest;
+import com.learning.backend.order.dto.OrderFilterRequest;
 import com.learning.backend.order.dto.OrderResponse;
 import com.learning.backend.order.service.OrderService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -10,6 +12,9 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -66,4 +71,19 @@ public class OrderController {
 
         return ApiResponse.ok(orderService.createOrder(request));
     }
+
+    // TODO 4 (Tự lực): Viết endpoint `@GetMapping` nhận `@ParameterObject
+    // OrderFilterRequest filter`
+    // và `@ParameterObject @PageableDefault(size = 20, sort = "id") Pageable
+    // pageable`
+    // trả về `ApiResponse.ok(orderService.getOrders(filter, pageable))`.
+    @Operation(summary = "Lấy dánh sách order filter")
+    @GetMapping()
+    public ApiResponse<PageResponse<OrderResponse>> getOrderFilter(@ParameterObject OrderFilterRequest filter,
+            @ParameterObject @PageableDefault(size = 20, sort = "id") Pageable pageable) {
+        return ApiResponse.ok(orderService.getOrders(filter, pageable));
+        // Pageable page = OrderService.getOrders(filter, pageable);
+
+    }
+
 }

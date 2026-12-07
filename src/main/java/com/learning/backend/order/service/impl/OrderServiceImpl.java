@@ -9,6 +9,7 @@ import com.learning.backend.menu.entity.MenuItemStatus;
 import com.learning.backend.menu.repository.MenuItemRepository;
 import com.learning.backend.order.dto.CreateOrderItemRequest;
 import com.learning.backend.order.dto.CreateOrderRequest;
+import com.learning.backend.order.dto.OrderFilterRequest;
 import com.learning.backend.order.dto.OrderItemResponse;
 import com.learning.backend.order.dto.OrderResponse;
 import com.learning.backend.order.entity.Order;
@@ -16,17 +17,23 @@ import com.learning.backend.order.entity.OrderItem;
 import com.learning.backend.order.entity.OrderStatus;
 import com.learning.backend.order.repository.OrderItemRepository;
 import com.learning.backend.order.repository.OrderRepository;
+import com.learning.backend.order.repository.OrderSpecification;
 import com.learning.backend.order.service.OrderService;
+import com.learning.backend.table.dto.TableResponse;
 import com.learning.backend.table.entity.DiningTable;
 import com.learning.backend.table.entity.TableStatus;
 import com.learning.backend.table.repository.TableRepository;
 import lombok.RequiredArgsConstructor;
 
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.time.LocalDateTime;
 import java.util.List;
 import java.util.Optional;
 
@@ -176,5 +183,32 @@ public class OrderServiceImpl implements OrderService {
                 table.setStatus(TableStatus.OCCUPIED);
                 tableRepository.save(table);
                 return getOrderDetail(order.getId());
+        }
+
+        private OrderResponse toResponse(Order o) {
+                return OrderResponse.builder()
+                                .id(o.getId())
+                                .orderCode(o.getOrderCode())
+                                .tableId(o.getTableId())
+                                .status(o.getStatus())
+                                .statusLabel(o.getStatus().getLabel())
+                                .totalAmount(o.getTotalAmount())
+                                .createdAt(o.getCreatedAt())
+                                .items(List.of())
+                                .build();
+        }
+
+        // TODO 3 (Tự lực): Implement `getOrders(OrderFilterRequest filter, Pageable
+        // pageable)` tại đây
+        // Gợi ý: gọi `OrderSpecification.filter(filter)` ->
+        // `orderRepository.findAll(spec, pageable)`
+        // rồi `.map(o -> ...)` sang `OrderResponse` (có thể để `items = List.of()` ở
+        // màn hình danh sách) và `PageResponse.from(...)`.
+        @Override
+        public PageResponse<OrderResponse> getOrders(OrderFilterRequest filterRequest, Pageable pageable) {
+                Specification<Order> spec = OrderSpecification.filter(filterRequest);
+                Page<OrderResponse> page = orderRepository.findAll(spec, pageable).map(this::toResponse);
+                return PageResponse.from(page);
+
         }
 }
