@@ -2,6 +2,7 @@ package com.learning.backend.order.controller;
 
 import com.learning.backend.common.dto.ApiResponse;
 import com.learning.backend.common.dto.PageResponse;
+import com.learning.backend.order.dto.CreateOrderItemRequest;
 import com.learning.backend.order.dto.CreateOrderRequest;
 import com.learning.backend.order.dto.OrderFilterRequest;
 import com.learning.backend.order.dto.OrderResponse;
@@ -86,4 +87,16 @@ public class OrderController {
 
     }
 
+    // TODO 7 (Luyện tập thêm): Viết endpoint `@PostMapping("/{id}/items")`
+    // nhận `@PathVariable Long id` và `@Valid @RequestBody CreateOrderItemRequest
+    // request`,
+    // trả về `ApiResponse.ok("Thêm món thành công", orderService.addItemToOrder(id,
+    // request))`.
+    @Operation(summary = "Thêm mới món ăn vào đơn order")
+    @PostMapping("/{id}/items")
+    public ApiResponse<OrderResponse> addItemToOrder(@PathVariable Long id,
+            @Valid @RequestBody CreateOrderItemRequest request) {
+        return ApiResponse.ok(orderService.addItemToOrder(id, request));
+
+    }
 }

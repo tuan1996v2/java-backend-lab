@@ -1,5 +1,6 @@
 package com.learning.backend.payment.service.impl;
 
+import com.learning.backend.common.dto.PageResponse;
 import com.learning.backend.common.exception.BusinessException;
 import com.learning.backend.common.exception.ResourceNotFoundException;
 import com.learning.backend.order.dto.OrderResponse;
@@ -7,15 +8,21 @@ import com.learning.backend.order.entity.Order;
 import com.learning.backend.order.entity.OrderStatus;
 import com.learning.backend.order.repository.OrderRepository;
 import com.learning.backend.payment.dto.CheckoutRequest;
+import com.learning.backend.payment.dto.PaymentFilterRequest;
 import com.learning.backend.payment.dto.PaymentResponse;
 import com.learning.backend.payment.entity.Payment;
 import com.learning.backend.payment.repository.PaymentRepository;
+import com.learning.backend.payment.repository.PaymentSpecification;
 import com.learning.backend.payment.service.PaymentService;
 import com.learning.backend.table.dto.TableResponse;
 import com.learning.backend.table.entity.DiningTable;
 import com.learning.backend.table.entity.TableStatus;
 import com.learning.backend.table.repository.TableRepository;
 import lombok.RequiredArgsConstructor;
+
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -112,6 +119,13 @@ public class PaymentServiceImpl implements PaymentService {
             tableRepository.save(table);
         }
         return toResponse(p);
+    }
+
+    @Override
+    public PageResponse<PaymentResponse> searchPayments(PaymentFilterRequest filter, Pageable pagegable) {
+        Specification<Payment> spec = PaymentSpecification.filter(filter);
+        Page<PaymentResponse> page = paymentRepository.findAll(spec, pagegable).map(this::toResponse);
+        return PageResponse.from(page);
     }
 
 }

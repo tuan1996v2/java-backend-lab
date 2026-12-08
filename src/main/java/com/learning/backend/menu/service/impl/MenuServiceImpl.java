@@ -3,6 +3,7 @@ package com.learning.backend.menu.service.impl;
 import com.learning.backend.common.dto.PageResponse;
 import com.learning.backend.common.exception.BusinessException;
 import com.learning.backend.common.exception.ResourceNotFoundException;
+import com.learning.backend.menu.dto.CategoryFilterRequest;
 import com.learning.backend.menu.dto.CategoryResponse;
 import com.learning.backend.menu.dto.MenuItemRequest;
 import com.learning.backend.menu.dto.MenuItemResponse;
@@ -11,6 +12,7 @@ import com.learning.backend.menu.entity.MenuItem;
 import com.learning.backend.menu.entity.MenuItemStatus;
 import com.learning.backend.menu.mapper.MenuItemMapper;
 import com.learning.backend.menu.repository.CategoryRepository;
+import com.learning.backend.menu.repository.CategorySpecification;
 import com.learning.backend.menu.repository.MenuItemRepository;
 import com.learning.backend.menu.repository.MenuItemSpecification;
 import com.learning.backend.menu.service.MenuService;
@@ -158,5 +160,14 @@ public class MenuServiceImpl implements MenuService {
         Specification<MenuItem> spec = MenuItemSpecification.filter(keyword, categoryId, minPrice, maxPrice, status);
         Page<MenuItemResponse> page = menuItemRepository.findAll(spec, pageable).map(menuItemMapper::toResponse);
         return PageResponse.from(page);
+    }
+
+    @Override
+    public PageResponse<CategoryResponse> searchCategories(CategoryFilterRequest filter, Pageable pageable) {
+        Specification<Category> spec = CategorySpecification.filter(filter);
+        Page<CategoryResponse> page = categoryRepository.findAll(spec, pageable)
+                .map(menuItemMapper::toCategoryResponse);
+        return PageResponse.from(page);
+
     }
 }

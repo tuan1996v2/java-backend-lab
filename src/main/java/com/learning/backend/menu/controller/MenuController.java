@@ -2,6 +2,7 @@ package com.learning.backend.menu.controller;
 
 import com.learning.backend.common.dto.ApiResponse;
 import com.learning.backend.common.dto.PageResponse;
+import com.learning.backend.menu.dto.CategoryFilterRequest;
 import com.learning.backend.menu.dto.CategoryResponse;
 import com.learning.backend.menu.dto.MenuItemFilterRequest;
 import com.learning.backend.menu.dto.MenuItemRequest;
@@ -171,6 +172,14 @@ public class MenuController {
         return ApiResponse.ok(menuService.searchMenuItems(
                 filter.getKeyword(), filter.getCategoryId(), filter.getMinPrice(),
                 filter.getMaxPrice(), filter.getStatus(), pageable));
+    }
+
+    @Operation(summary = "tìm kiếm có điều kiện category")
+    @GetMapping("/categories/search")
+    public ApiResponse<PageResponse<CategoryResponse>> searchCategories(@ParameterObject CategoryFilterRequest filter,
+            @ParameterObject @PageableDefault(size = 20, sort = "id") Pageable pageable) {
+
+        return ApiResponse.ok(menuService.searchCategories(filter, pageable));
     }
 
 }

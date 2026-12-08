@@ -1,6 +1,7 @@
 package com.learning.backend.order.service;
 
 import com.learning.backend.common.dto.PageResponse;
+import com.learning.backend.order.dto.CreateOrderItemRequest;
 import com.learning.backend.order.dto.CreateOrderRequest;
 import com.learning.backend.order.dto.OrderFilterRequest;
 import com.learning.backend.order.dto.OrderResponse;
@@ -18,4 +19,9 @@ public interface OrderService {
     // TODO 2 (Tự lực): Khai báo `PageResponse<OrderResponse>
     // getOrders(OrderFilterRequest filter, Pageable pageable);`
     PageResponse<OrderResponse> getOrders(OrderFilterRequest filterRequest, Pageable pageable);
+
+    // TODO 5 (Luyện tập thêm): Khai báo `OrderResponse addItemToOrder(Long orderId,
+    // CreateOrderItemRequest request);`
+
+    OrderResponse addItemToOrder(Long orderId, CreateOrderItemRequest request);
 }

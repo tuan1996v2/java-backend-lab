@@ -211,4 +211,46 @@ public class OrderServiceImpl implements OrderService {
                 return PageResponse.from(page);
 
         }
+
+        // TODO 6 (Luyện tập thêm): Implement `addItemToOrder(Long orderId,
+        // CreateOrderItemRequest request)` tại đây
+        // Yêu cầu (nhớ gắn `@Override` và `@Transactional`):
+        // 1. Tìm `Order` theo `orderId` (không thấy -> `ResourceNotFoundException`).
+        // 2. Nếu `order.getStatus() != OrderStatus.OPEN` -> ném `BusinessException("Đơn
+        // hàng đã đóng, không thể gọi thêm món")`.
+        // 3. Tìm `MenuItem` theo `request.getMenuItemId()` (không thấy -> 404, nếu
+        // `SOLD_OUT` -> `BusinessException`).
+        // 4. Tính `lineTotal`, lưu `OrderItem` mới (nhớ `.orderId(order.getId())`),
+        // cộng dồn vào `order.getTotalAmount()` rồi `orderRepository.save(order)`.
+        // 5. Trả về `getOrderDetail(order.getId())`.
+        @Override
+        @Transactional
+        public OrderResponse addItemToOrder(Long orderId, CreateOrderItemRequest request) {
+                Order order = orderRepository.findById(orderId).orElseThrow(
+                                () -> new ResourceNotFoundException("Khong tìm thấy sản phẩm có id : " + orderId));
+                if (order.getStatus() != OrderStatus.OPEN) {
+                        throw new BusinessException("Đơn hàng đã đống, không thể gọi thêm món");
+                }
+                MenuItem item = menuItemRepository.findById(request.getMenuItemId())
+                                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm"));
+                if (item.getStatus() == MenuItemStatus.SOLD_OUT) {
+                        throw new BusinessException("sản phẩm đã hết");
+                }
+                BigDecimal lineTotal = item.getPrice().multiply(BigDecimal.valueOf(request.getQuantity()));
+                OrderItem orderItem = OrderItem.builder()
+                                .orderId(order.getId())
+                                .menuItemId(item.getId())
+                                .itemName(item.getName())
+                                .unitPrice(item.getPrice())
+                                .quantity(request.getQuantity())
+                                .lineTotal(lineTotal)
+                                .note(request.getNote())
+                                .build();
+                orderItemRepository.save(orderItem);
+                order.setTotalAmount(order.getTotalAmount().add(lineTotal));
+                orderRepository.save(order);
+                return getOrderDetail(orderId);
+
+        }
+
 }

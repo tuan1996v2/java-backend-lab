@@ -1,7 +1,9 @@
 package com.learning.backend.payment.controller;
 
 import com.learning.backend.common.dto.ApiResponse;
+import com.learning.backend.common.dto.PageResponse;
 import com.learning.backend.payment.dto.CheckoutRequest;
+import com.learning.backend.payment.dto.PaymentFilterRequest;
 import com.learning.backend.payment.dto.PaymentResponse;
 import com.learning.backend.payment.service.PaymentService;
 import io.swagger.v3.oas.annotations.Operation;
@@ -10,7 +12,10 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -42,5 +47,12 @@ public class PaymentController {
     public ApiResponse<PaymentResponse> checkout(@Valid @RequestBody CheckoutRequest request) {
         return ApiResponse.ok("Thanh toán thành công", paymentService.checkout(request));
 
+    }
+
+    @Operation(summary = "Tìm kiếm thanh toán")
+    @GetMapping("/search")
+    public ApiResponse<PageResponse<PaymentResponse>> searchPayments(@ParameterObject PaymentFilterRequest filter,
+            @ParameterObject @PageableDefault(size = 20, sort = "id") Pageable pagegable) {
+        return ApiResponse.ok(paymentService.searchPayments(filter, pagegable));
     }
 }

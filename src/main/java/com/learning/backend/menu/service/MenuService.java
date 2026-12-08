@@ -1,10 +1,12 @@
 package com.learning.backend.menu.service;
 
 import com.learning.backend.common.dto.PageResponse;
+import com.learning.backend.menu.dto.CategoryFilterRequest;
 import com.learning.backend.menu.dto.CategoryResponse;
 import com.learning.backend.menu.dto.MenuItemRequest;
 import com.learning.backend.menu.dto.MenuItemResponse;
 import com.learning.backend.menu.entity.MenuItemStatus;
+import com.learning.backend.menu.repository.CategorySpecification;
 
 import java.math.BigDecimal;
 import java.util.List;
@@ -29,6 +31,8 @@ public interface MenuService {
     MenuItemResponse getMenuItemDetail(Long id);
 
     PageResponse<MenuItemResponse> getMenuItemsByCategory(Long categoryId, Pageable pageable);
+
+    PageResponse<CategoryResponse> searchCategories(CategoryFilterRequest filter, Pageable pageable);
 
     MenuItemResponse createMenuItem(MenuItemRequest request);
 
