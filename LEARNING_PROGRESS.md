@@ -57,10 +57,13 @@
 ### H. Báo cáo Doanh thu Native SQL `payment/` (Giai đoạn 5 — HOÀN THÀNH)
 - [RevenueByMethodProjection.java](src/main/java/com/learning/backend/payment/dto/RevenueByMethodProjection.java) + `PaymentRepository.getRevenueByMethod()` (`nativeQuery = true`, `COUNT(*)`, `COALESCE(SUM(final_amount), 0)`, `GROUP BY method`) + `GET /api/payments/report` (`@PreAuthorize("hasRole('ADMIN')")`).
 
+### I. Hạ tầng Production (Docker + PostgreSQL 16 + Flyway + DBeaver — HOÀN THÀNH)
+- [docker-compose.yml](docker-compose.yml) (OrbStack / PostgreSQL 16), [application-postgres.yml](src/main/resources/application-postgres.yml) (`ddl-auto: validate`), [V1__init_schema.sql](src/main/resources/db/migration/V1__init_schema.sql) (7 bảng + `flyway_schema_history`), kết nối DBeaver thành công.
+
 ---
 
 ## 3. ĐÚNG ĐIỂM DỪNG & BƯỚC TIẾP THEO KHI NHẮN `"tiếp tục học"` / `"bài tiếp theo"`
-- **Đã hoàn thành 5/5 Giai đoạn cốt lõi!** Tiếp theo có thể thực hành **PostgreSQL + Docker + Flyway** hoặc **Unit Test (`JUnit 5` + `Mockito`)**.
+- **Đã hoàn thành 5/5 Giai đoạn + PostgreSQL/Flyway!** Tiếp theo có thể: (1) Tập viết Migration `V2__...sql` thêm cột mới, (2) Ôn lại `@Transactional` + `BigDecimal` + Lock, hoặc (3) Kết nối App React Native thật vào Backend.
 
 ---
 
