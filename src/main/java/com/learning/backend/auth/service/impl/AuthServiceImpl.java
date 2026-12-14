@@ -3,6 +3,7 @@ package com.learning.backend.auth.service.impl;
 import com.learning.backend.auth.dto.AuthResponse;
 import com.learning.backend.auth.dto.LoginRequest;
 import com.learning.backend.auth.dto.RegisterRequest;
+import com.learning.backend.auth.entity.Role;
 import com.learning.backend.auth.entity.User;
 import com.learning.backend.auth.repository.UserRepository;
 import com.learning.backend.auth.security.JwtService;
@@ -55,7 +56,8 @@ public class AuthServiceImpl implements AuthService {
                 .username(userName)
                 .password(password)
                 .fullName(request.getFullName())
-                .role(request.getRole())
+                .phone(request.getPhone())
+                .role(Role.STAFF)
                 .build();
         User saved = userRepository.save(user);
         String token = jwtService.generateToken(saved.getUsername(), saved.getRole());

@@ -6,10 +6,12 @@ import lombok.RequiredArgsConstructor;
 @Getter
 @RequiredArgsConstructor
 public enum Role {
-    CUSTOMER("Khách hàng"),
-    CHEF("Đầu bếp"),
+    ADMIN("Chủ nhà hàng"),
+    MANAGER("Quản lý nhà hàng"),
     CASHIER("Thu ngân"),
-    ADMIN("Quản lý");
+    CHEF("Đầu bếp"),
+    WAITER("Phục vụ"),
+    STAFF("Nhân viên chờ phân quyền");
 
     private final String label;
 }

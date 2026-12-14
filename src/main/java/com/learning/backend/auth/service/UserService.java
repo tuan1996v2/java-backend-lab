@@ -1,12 +1,22 @@
 package com.learning.backend.auth.service;
 
+import com.learning.backend.auth.dto.CreateStaffRequest;
+import com.learning.backend.auth.dto.RoleResponse;
 import com.learning.backend.auth.dto.UserFilterRequest;
 import com.learning.backend.auth.dto.UserResponse;
+import com.learning.backend.auth.entity.Role;
 import com.learning.backend.common.dto.PageResponse;
 import org.springframework.data.domain.Pageable;
 
+import java.util.List;
+
 public interface UserService {
 
-    // TODO 2: Khai báo `PageResponse<UserResponse> searchUsers(UserFilterRequest filter, Pageable pageable);`
     PageResponse<UserResponse> searchUsers(UserFilterRequest filter, Pageable pageable);
+
+    List<RoleResponse> getRoles();
+
+    UserResponse createUser(CreateStaffRequest request);
+
+    UserResponse updateUserRole(Long id, Role role);
 }

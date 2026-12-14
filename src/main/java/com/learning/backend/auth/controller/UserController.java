@@ -1,36 +1,67 @@
 package com.learning.backend.auth.controller;
 
+import com.learning.backend.auth.dto.CreateStaffRequest;
+import com.learning.backend.auth.dto.RoleResponse;
 import com.learning.backend.auth.dto.UserFilterRequest;
 import com.learning.backend.auth.dto.UserResponse;
+import com.learning.backend.auth.entity.Role;
 import com.learning.backend.auth.service.UserService;
 import com.learning.backend.common.dto.ApiResponse;
 import com.learning.backend.common.dto.PageResponse;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
+import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
+import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/users")
 @RequiredArgsConstructor
-@Tag(name = "User (Nhân viên & Khách hàng)", description = "API tìm kiếm & lọc tài khoản")
+@PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+@Tag(name = "User & Role (Chủ & Quản lý)", description = "API quản lý nhân viên và phân quyền (ADMIN / MANAGER)")
 public class UserController {
 
     private final UserService userService;
 
-    // TODO 4: Viết `@GetMapping("/search")` nhận `@ParameterObject
-    // UserFilterRequest filter`
-    // và `@ParameterObject @PageableDefault(size = 20, sort = "id") Pageable
-    // pageable`
-    @Operation(summary = "Tìm kiếm người dùng")
+    @Operation(summary = "Danh sách tài khoản (lọc & phân trang)")
     @GetMapping("/search")
-    public ApiResponse<PageResponse<UserResponse>> searchUser(@ParameterObject UserFilterRequest filter,
+    public ApiResponse<PageResponse<UserResponse>> searchUsers(
+            @ParameterObject UserFilterRequest filter,
             @ParameterObject @PageableDefault(size = 20, sort = "id") Pageable pageable) {
         return ApiResponse.ok(userService.searchUsers(filter, pageable));
+    }
+
+    @Operation(summary = "Lấy danh sách vai trò (Role)")
+    @GetMapping("/roles")
+    public ApiResponse<List<RoleResponse>> getRoles() {
+        return ApiResponse.ok(userService.getRoles());
+    }
+
+    @Operation(summary = "Admin tạo tài khoản nhân viên & gán quyền")
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<UserResponse> createUser(@Valid @RequestBody CreateStaffRequest request) {
+        return ApiResponse.ok("Tạo tài khoản thành công", userService.createUser(request));
+    }
+
+    @Operation(summary = "Admin đổi quyền (Role) cho nhân viên")
+    @PatchMapping("/{id}/role")
+    public ApiResponse<UserResponse> updateUserRole(@PathVariable Long id, @RequestParam Role role) {
+        return ApiResponse.ok("Cập nhật quyền thành công", userService.updateUserRole(id, role));
     }
 }

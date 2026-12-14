@@ -57,13 +57,14 @@
 ### H. Báo cáo Doanh thu Native SQL `payment/` (Giai đoạn 5 — HOÀN THÀNH)
 - [RevenueByMethodProjection.java](src/main/java/com/learning/backend/payment/dto/RevenueByMethodProjection.java) + `PaymentRepository.getRevenueByMethod()` (`nativeQuery = true`, `COUNT(*)`, `COALESCE(SUM(final_amount), 0)`, `GROUP BY method`) + `GET /api/payments/report` (`@PreAuthorize("hasRole('ADMIN')")`).
 
-### I. Hạ tầng Production (Docker + PostgreSQL 16 + Flyway + DBeaver — HOÀN THÀNH)
-- [docker-compose.yml](docker-compose.yml) (OrbStack / PostgreSQL 16), [application-postgres.yml](src/main/resources/application-postgres.yml) (`ddl-auto: validate`), [V1__init_schema.sql](src/main/resources/db/migration/V1__init_schema.sql) (7 bảng + `flyway_schema_history`), kết nối DBeaver thành công.
+### I. Hạ tầng Production & Vận hành thực tế (HOÀN THÀNH)
+- **Docker + PostgreSQL 16 + Flyway + DBeaver:** [docker-compose.yml](docker-compose.yml), [application-postgres.yml](src/main/resources/application-postgres.yml) (`ddl-auto: validate`), Migrations [V1__init_schema.sql](src/main/resources/db/migration/V1__init_schema.sql), [V2__add_phone_to_users.sql](src/main/resources/db/migration/V2__add_phone_to_users.sql), [V3__cleanup_customer_users.sql](src/main/resources/db/migration/V3__cleanup_customer_users.sql), và [RestaurantDataSeeder.java](src/main/java/com/learning/backend/common/config/RestaurantDataSeeder.java) nạp đầy đủ dữ liệu liên kết cho cả 7 bảng.
+- **RBAC F&B thực tế ([SecurityConfig.java](src/main/java/com/learning/backend/auth/security/SecurityConfig.java), [UserController.java](src/main/java/com/learning/backend/auth/controller/UserController.java)):** Mở public cho khách gọi món tại bàn qua QR/iPad; xóa `CUSTOMER`, thêm `MANAGER` / `WAITER` / `STAFF` (tự đăng ký mặc định `STAFF` chờ phân quyền; `ADMIN`/`MANAGER` quản lý qua `GET /api/users/search`, `GET /api/users/roles`, `POST /api/users`, `PATCH /api/users/{id}/role`).
+- **Tiện ích IDE:** [.vscode/tasks.json](.vscode/tasks.json) chạy nhanh Postgres/H2/Docker/Swagger (`Cmd + Shift + B`).
 - **Hướng dẫn cài lại trên máy ở nhà:**
   1. Cài công cụ: `brew install --cask orbstack dbeaver-community` → mở **OrbStack** chờ khởi tạo xong.
-  2. Bật PostgreSQL: `cd /Users/tuanos/work/java-backend-lab && docker compose up -d`
-  3. Chạy Spring Boot + Flyway: `cd /Users/tuanos/work/java-backend-lab && ./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres`
-  4. Mở **DBeaver** → New Connection → **PostgreSQL** → Host `localhost`, Port `5432`, Database `restaurantdb`, User/Pass `postgres`/`postgres` → **Finish**.
+  2. Chạy trong project: bấm **`Cmd + Shift + B`** (hoặc `cd /Users/tuanos/work/java-backend-lab && docker compose up -d && ./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres`).
+  3. Mở **DBeaver** → New Connection → **PostgreSQL** → Host `localhost`, Port `5432`, Database `restaurantdb`, User/Pass `postgres`/`postgres` → **Finish**.
 
 ---
 

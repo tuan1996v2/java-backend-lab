@@ -38,4 +38,7 @@ public class User extends BaseEntity {
     @Column(nullable = false)
     @Builder.Default
     private boolean active = true;
+
+    @Column(length = 20)
+    private String phone;
 }

@@ -1,8 +1,6 @@
 package com.learning.backend.auth.dto;
 
-import com.learning.backend.auth.entity.Role;
 import jakarta.validation.constraints.NotBlank;
-import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.AllArgsConstructor;
 import lombok.Getter;
@@ -25,6 +23,5 @@ public class RegisterRequest {
     @NotBlank(message = "Họ tên không được để trống")
     private String fullName;
 
-    @NotNull(message = "Vai trò là bắt buộc")
-    private Role role;
+    private String phone;
 }
