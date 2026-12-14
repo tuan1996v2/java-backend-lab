@@ -50,12 +50,17 @@
 - **Bếp (`kitchen/`):** [KitchenItemStatus.java](src/main/java/com/learning/backend/kitchen/entity/KitchenItemStatus.java) (Enum State Machine `canTransitionTo`: `PENDING -> COOKING -> READY -> SERVED`), [KitchenService.java](src/main/java/com/learning/backend/kitchen/service/KitchenService.java), [KitchenServiceImpl.java](src/main/java/com/learning/backend/kitchen/service/impl/KitchenServiceImpl.java), [KitchenController.java](src/main/java/com/learning/backend/kitchen/controller/KitchenController.java) (`PATCH /api/kitchen/items/{id}/status`).
 - **Thu ngân (`payment/`):** [PaymentMethod.java](src/main/java/com/learning/backend/payment/entity/PaymentMethod.java), [Payment.java](src/main/java/com/learning/backend/payment/entity/Payment.java) (`unique = true` trên `orderId`), [CheckoutRequest.java](src/main/java/com/learning/backend/payment/dto/CheckoutRequest.java), [PaymentResponse.java](src/main/java/com/learning/backend/payment/dto/PaymentResponse.java), [PaymentRepository.java](src/main/java/com/learning/backend/payment/repository/PaymentRepository.java), `OrderRepository.findByIdWithLock` (`@Lock(LockModeType.PESSIMISTIC_WRITE)`), [PaymentService.java](src/main/java/com/learning/backend/payment/service/PaymentService.java), [PaymentServiceImpl.java](src/main/java/com/learning/backend/payment/service/impl/PaymentServiceImpl.java), [PaymentController.java](src/main/java/com/learning/backend/payment/controller/PaymentController.java) (`POST /api/payments/checkout` tính VAT `RoundingMode.HALF_UP` + giải phóng bàn).
 
+### G. Phân hệ Auth & Bảo mật `auth/` (Giai đoạn 4 — HOÀN THÀNH)
+- **Hạ tầng JWT & Security:** [JwtService.java](src/main/java/com/learning/backend/auth/security/JwtService.java), [JwtAuthenticationFilter.java](src/main/java/com/learning/backend/auth/security/JwtAuthenticationFilter.java), [SecurityConfig.java](src/main/java/com/learning/backend/auth/security/SecurityConfig.java) (`BCryptPasswordEncoder`, `STATELESS`, `@EnableMethodSecurity`).
+- **API & RBAC:** `POST /api/auth/register` & `POST /api/auth/login` ([AuthController.java](src/main/java/com/learning/backend/auth/controller/AuthController.java)), `GET /api/users/search` ([UserSpecification.java](src/main/java/com/learning/backend/auth/repository/UserSpecification.java)), `@PreAuthorize` trên `KitchenController`, `PaymentController`, `MenuController`, và custom `403` JSON trong [GlobalExceptionHandler.java](src/main/java/com/learning/backend/common/exception/GlobalExceptionHandler.java).
+
+### H. Báo cáo Doanh thu Native SQL `payment/` (Giai đoạn 5 — HOÀN THÀNH)
+- [RevenueByMethodProjection.java](src/main/java/com/learning/backend/payment/dto/RevenueByMethodProjection.java) + `PaymentRepository.getRevenueByMethod()` (`nativeQuery = true`, `COUNT(*)`, `COALESCE(SUM(final_amount), 0)`, `GROUP BY method`) + `GET /api/payments/report` (`@PreAuthorize("hasRole('ADMIN')")`).
+
 ---
 
 ## 3. ĐÚNG ĐIỂM DỪNG & BƯỚC TIẾP THEO KHI NHẮN `"tiếp tục học"` / `"bài tiếp theo"`
-1. **Giai đoạn 4: Auth & DB thật (`auth/`):**
-   - Login JWT + RBAC phân quyền (Khách / Bếp / Thu ngân / Quản lý).
-   - Chuyển H2 → PostgreSQL + Flyway `.sql`.
+- **Đã hoàn thành 5/5 Giai đoạn cốt lõi!** Tiếp theo có thể thực hành **PostgreSQL + Docker + Flyway** hoặc **Unit Test (`JUnit 5` + `Mockito`)**.
 
 ---
 

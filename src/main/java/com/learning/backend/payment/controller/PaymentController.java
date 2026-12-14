@@ -5,16 +5,20 @@ import com.learning.backend.common.dto.PageResponse;
 import com.learning.backend.payment.dto.CheckoutRequest;
 import com.learning.backend.payment.dto.PaymentFilterRequest;
 import com.learning.backend.payment.dto.PaymentResponse;
+import com.learning.backend.payment.dto.RevenueByMethodProjection;
 import com.learning.backend.payment.service.PaymentService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
+import java.util.List;
+
 import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
@@ -41,6 +45,7 @@ public class PaymentController {
      * paymentService.checkout(request))`
      */
     // TODO 3 (Payment): Viết endpoint `checkout` tại đây
+    @PreAuthorize("hasAnyRole('CASHIER', 'ADMIN')")
     @Operation(summary = "Thanh toán đơn hàng")
     @PostMapping("/checkout")
     @ResponseStatus(HttpStatus.CREATED)
@@ -49,10 +54,21 @@ public class PaymentController {
 
     }
 
+    @PreAuthorize("hasAnyRole('CASHIER', 'ADMIN')")
     @Operation(summary = "Tìm kiếm thanh toán")
     @GetMapping("/search")
     public ApiResponse<PageResponse<PaymentResponse>> searchPayments(@ParameterObject PaymentFilterRequest filter,
             @ParameterObject @PageableDefault(size = 20, sort = "id") Pageable pagegable) {
         return ApiResponse.ok(paymentService.searchPayments(filter, pagegable));
+    }
+
+    // TODO 4 (Native SQL): Viết `@GetMapping("/report")` +
+    // `@PreAuthorize("hasRole('ADMIN')")`
+    // trả về `ApiResponse.ok(paymentService.getRevenueReport())`
+    @Operation(summary = "Báo cáo doanh thu theo phương thức thanh toán")
+    @GetMapping("/report")
+    @PreAuthorize("hasRole('ADMIN')")
+    public ApiResponse<List<RevenueByMethodProjection>> getRevenueReport() {
+        return ApiResponse.ok(paymentService.getRevenueReport());
     }
 }

@@ -9,6 +9,7 @@ import io.swagger.v3.oas.annotations.tags.Tag;
 import lombok.RequiredArgsConstructor;
 
 import org.springdoc.core.annotations.ParameterObject;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -39,6 +40,7 @@ public class KitchenController {
     // TODO 3 (Kitchen): Viết endpoint `updateKitchenStatus` tại đây
     @Operation(summary = "Cập nhật trạng thái món ăn ở bếp")
     @PatchMapping("/items/{id}/status")
+    @PreAuthorize("hasAnyRole('CHEF', 'ADMIN')")
     public ApiResponse<OrderItemResponse> updateStatus(@PathVariable Long id,
             @RequestParam KitchenItemStatus status) {
         return ApiResponse.ok("Cập nhật trạng thái thành công", kitchenService.updateKitchenStatus(id, status));

@@ -42,3 +42,7 @@ springdoc:
     path: /swagger-ui.html
     operations-sorter: method
 
+jwt:
+  secret: "restaurant-backend-learning-lab-super-secret-key-2026-min-32-chars"
+  expiration-ms: 86400000
+

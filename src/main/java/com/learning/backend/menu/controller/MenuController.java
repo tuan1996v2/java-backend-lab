@@ -18,6 +18,7 @@ import org.springdoc.core.annotations.ParameterObject;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
@@ -163,6 +164,7 @@ public class MenuController {
 
     @Operation(summary = "Tìm kiếm có điều kiện")
     @GetMapping("/search")
+    @PreAuthorize("hasAnyRole('CASHIER', 'ADMIN')")
     public ApiResponse<PageResponse<MenuItemResponse>> searchMenuItems(
 
             @ParameterObject MenuItemFilterRequest filter,
@@ -176,6 +178,7 @@ public class MenuController {
 
     @Operation(summary = "tìm kiếm có điều kiện category")
     @GetMapping("/categories/search")
+    @PreAuthorize("hasAnyRole('CASHIER', 'ADMIN')")
     public ApiResponse<PageResponse<CategoryResponse>> searchCategories(@ParameterObject CategoryFilterRequest filter,
             @ParameterObject @PageableDefault(size = 20, sort = "id") Pageable pageable) {
 

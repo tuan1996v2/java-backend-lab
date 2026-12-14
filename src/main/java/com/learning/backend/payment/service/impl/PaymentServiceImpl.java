@@ -10,6 +10,7 @@ import com.learning.backend.order.repository.OrderRepository;
 import com.learning.backend.payment.dto.CheckoutRequest;
 import com.learning.backend.payment.dto.PaymentFilterRequest;
 import com.learning.backend.payment.dto.PaymentResponse;
+import com.learning.backend.payment.dto.RevenueByMethodProjection;
 import com.learning.backend.payment.entity.Payment;
 import com.learning.backend.payment.repository.PaymentRepository;
 import com.learning.backend.payment.repository.PaymentSpecification;
@@ -29,6 +30,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.util.List;
 
 @Service
 @RequiredArgsConstructor
@@ -126,6 +128,13 @@ public class PaymentServiceImpl implements PaymentService {
         Specification<Payment> spec = PaymentSpecification.filter(filter);
         Page<PaymentResponse> page = paymentRepository.findAll(spec, pagegable).map(this::toResponse);
         return PageResponse.from(page);
+    }
+
+    // TODO 3 (Native SQL): Implement `getRevenueReport()` gọi
+    // `paymentRepository.getRevenueByMethod()`
+    @Override
+    public List<RevenueByMethodProjection> getRevenueReport() {
+        return paymentRepository.getRevenueByMethod();
     }
 
 }
