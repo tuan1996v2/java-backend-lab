@@ -59,6 +59,11 @@
 
 ### I. Hạ tầng Production (Docker + PostgreSQL 16 + Flyway + DBeaver — HOÀN THÀNH)
 - [docker-compose.yml](docker-compose.yml) (OrbStack / PostgreSQL 16), [application-postgres.yml](src/main/resources/application-postgres.yml) (`ddl-auto: validate`), [V1__init_schema.sql](src/main/resources/db/migration/V1__init_schema.sql) (7 bảng + `flyway_schema_history`), kết nối DBeaver thành công.
+- **Hướng dẫn cài lại trên máy ở nhà:**
+  1. Cài công cụ: `brew install --cask orbstack dbeaver-community` → mở **OrbStack** chờ khởi tạo xong.
+  2. Bật PostgreSQL: `cd /Users/tuanos/work/java-backend-lab && docker compose up -d`
+  3. Chạy Spring Boot + Flyway: `cd /Users/tuanos/work/java-backend-lab && ./mvnw spring-boot:run -Dspring-boot.run.profiles=postgres`
+  4. Mở **DBeaver** → New Connection → **PostgreSQL** → Host `localhost`, Port `5432`, Database `restaurantdb`, User/Pass `postgres`/`postgres` → **Finish**.
 
 ---
 
