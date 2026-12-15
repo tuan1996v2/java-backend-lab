@@ -20,8 +20,11 @@ import com.learning.backend.payment.entity.PaymentMethod;
 import com.learning.backend.payment.repository.PaymentRepository;
 import com.learning.backend.table.entity.DiningTable;
 import com.learning.backend.table.entity.Floor;
+import com.learning.backend.table.entity.TableDeviceAction;
+import com.learning.backend.table.entity.TableDeviceLog;
 import com.learning.backend.table.entity.TableStatus;
 import com.learning.backend.table.repository.FloorRepository;
+import com.learning.backend.table.repository.TableDeviceLogRepository;
 import com.learning.backend.table.repository.TableRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -32,10 +35,12 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 import java.util.function.Function;
 import java.util.stream.Collectors;
 
@@ -51,6 +56,7 @@ public class RestaurantDataSeeder implements CommandLineRunner {
     private final MenuItemRepository menuItemRepository;
     private final FloorRepository floorRepository;
     private final TableRepository tableRepository;
+    private final TableDeviceLogRepository tableDeviceLogRepository;
     private final UserRepository userRepository;
     private final StaffCodeGenerator staffCodeGenerator;
     private final OrderRepository orderRepository;
@@ -180,8 +186,9 @@ public class RestaurantDataSeeder implements CommandLineRunner {
     public void run(String... args) {
         seedCategoriesAndMenu();
         seedFloors();
-        seedTables();
         seedUsers();
+        seedTables();
+        bindSampleDevicesToOccupiedTables();
         seedOrdersAndPayments();
     }
 
@@ -290,6 +297,50 @@ public class RestaurantDataSeeder implements CommandLineRunner {
                 .toList();
         if (!tablesToShorten.isEmpty()) {
             tableRepository.saveAll(tablesToShorten);
+        }
+    }
+
+    private void bindSampleDevicesToOccupiedTables() {
+        User manager = userRepository.findByUsernameAndDeletedFalse("quanly01")
+                .or(() -> userRepository.findByUsernameAndDeletedFalse("admin01"))
+                .orElse(null);
+
+        List<DiningTable> occupiedWithoutDevice = tableRepository.findAll().stream()
+                .filter(t -> !t.isDeleted() && t.getStatus() == TableStatus.OCCUPIED)
+                .filter(t -> t.getBoundDeviceId() == null || t.getBoundDeviceId().isBlank())
+                .toList();
+
+        if (occupiedWithoutDevice.isEmpty()) {
+            return;
+        }
+
+        LocalDateTime now = LocalDateTime.now();
+        for (DiningTable table : occupiedWithoutDevice) {
+            String deviceId = "IPAD-" + table.getCode();
+            if (tableRepository.findByBoundDeviceIdAndDeletedFalse(deviceId).isPresent()) {
+                continue;
+            }
+            String deviceName = "iPad Bàn " + table.getCode();
+            table.setBoundDeviceId(deviceId);
+            table.setBoundDeviceName(deviceName);
+            table.setDeviceToken(UUID.randomUUID().toString());
+            table.setBoundByUserId(manager != null ? manager.getId() : null);
+            table.setBoundByName(manager != null ? manager.getFullName() : "Quản Lý 01");
+            table.setBoundAt(now);
+            tableRepository.save(table);
+
+            tableDeviceLogRepository.save(TableDeviceLog.builder()
+                    .tableId(table.getId())
+                    .tableCode(table.getCode())
+                    .action(TableDeviceAction.BIND)
+                    .deviceId(deviceId)
+                    .deviceName(deviceName)
+                    .actorUserId(manager != null ? manager.getId() : null)
+                    .actorUsername(manager != null ? manager.getUsername() : "quanly01")
+                    .actorName(manager != null ? manager.getFullName() : "Quản Lý 01")
+                    .actorStaffCode(manager != null ? manager.getStaffCode() : "200001")
+                    .note("Tự động gắn thiết bị mẫu cho bàn đang hoạt động")
+                    .build());
         }
     }
 
