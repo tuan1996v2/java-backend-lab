@@ -1,7 +1,9 @@
 package com.learning.backend.auth.controller;
 
+import com.learning.backend.auth.dto.ChangePasswordRequest;
 import com.learning.backend.auth.dto.CreateStaffRequest;
 import com.learning.backend.auth.dto.RoleResponse;
+import com.learning.backend.auth.dto.UpdateProfileRequest;
 import com.learning.backend.auth.dto.UserFilterRequest;
 import com.learning.backend.auth.dto.UserResponse;
 import com.learning.backend.auth.entity.Role;
@@ -17,10 +19,12 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
@@ -63,5 +67,29 @@ public class UserController {
     @PatchMapping("/{id}/role")
     public ApiResponse<UserResponse> updateUserRole(@PathVariable Long id, @RequestParam Role role) {
         return ApiResponse.ok("Cập nhật quyền thành công", userService.updateUserRole(id, role));
+    }
+
+    @Operation(summary = "Cập nhật thông tin cá nhân")
+    @PutMapping("/{id}")
+    public ApiResponse<UserResponse> updateProfile(
+            @PathVariable Long id,
+            @Valid @RequestBody UpdateProfileRequest request) {
+        return ApiResponse.ok("Cập nhật thông tin cá nhân thành công", userService.updateProfile(id, request));
+    }
+
+    @Operation(summary = "Xóa mềm tài khoản")
+    @DeleteMapping("/{id}")
+    public ApiResponse<Void> deleteUser(@PathVariable Long id) {
+        userService.deleteUser(id);
+        return ApiResponse.ok("Xóa tài khoản thành công", null);
+    }
+
+    @Operation(summary = "Đổi mật khẩu (cần OTP)")
+    @PatchMapping("/{id}/password")
+    public ApiResponse<Void> changePassword(
+            @PathVariable Long id,
+            @Valid @RequestBody ChangePasswordRequest request) {
+        userService.changePassword(id, request);
+        return ApiResponse.ok("Đổi mật khẩu thành công", null);
     }
 }

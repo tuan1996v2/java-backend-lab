@@ -1,7 +1,9 @@
 package com.learning.backend.auth.service.impl;
 
+import com.learning.backend.auth.dto.ChangePasswordRequest;
 import com.learning.backend.auth.dto.CreateStaffRequest;
 import com.learning.backend.auth.dto.RoleResponse;
+import com.learning.backend.auth.dto.UpdateProfileRequest;
 import com.learning.backend.auth.dto.UserFilterRequest;
 import com.learning.backend.auth.dto.UserResponse;
 import com.learning.backend.auth.entity.Role;
@@ -67,10 +69,42 @@ public class UserServiceImpl implements UserService {
     @Override
     @Transactional
     public UserResponse updateUserRole(Long id, Role role) {
-        User user = userRepository.findById(id)
+        User user = userRepository.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người dùng với id: " + id));
         user.setRole(role);
         return toResponse(userRepository.save(user));
+    }
+
+    @Override
+    @Transactional
+    public UserResponse updateProfile(Long id, UpdateProfileRequest request) {
+        User user = userRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người dùng với id: " + id));
+        user.setFullName(request.getFullName().trim());
+        user.setPhone(request.getPhone() != null ? request.getPhone().trim() : null);
+        return toResponse(userRepository.save(user));
+    }
+
+    @Override
+    @Transactional
+    public void deleteUser(Long id) {
+        User user = userRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người dùng với id: " + id));
+        user.setDeleted(true);
+        user.setActive(false);
+        userRepository.save(user);
+    }
+
+    @Override
+    @Transactional
+    public void changePassword(Long id, ChangePasswordRequest request) {
+        User user = userRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người dùng với id: " + id));
+        if (!passwordEncoder.matches(request.getOldPassword(), user.getPassword())) {
+            throw new BusinessException("Mật khẩu cũ không đúng", HttpStatus.BAD_REQUEST);
+        }
+        user.setPassword(passwordEncoder.encode(request.getNewPassword()));
+        userRepository.save(user);
     }
 
     private UserResponse toResponse(User user) {

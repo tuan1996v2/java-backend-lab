@@ -1,7 +1,9 @@
 package com.learning.backend.auth.service;
 
+import com.learning.backend.auth.dto.ChangePasswordRequest;
 import com.learning.backend.auth.dto.CreateStaffRequest;
 import com.learning.backend.auth.dto.RoleResponse;
+import com.learning.backend.auth.dto.UpdateProfileRequest;
 import com.learning.backend.auth.dto.UserFilterRequest;
 import com.learning.backend.auth.dto.UserResponse;
 import com.learning.backend.auth.entity.Role;
@@ -19,4 +21,10 @@ public interface UserService {
     UserResponse createUser(CreateStaffRequest request);
 
     UserResponse updateUserRole(Long id, Role role);
+
+    UserResponse updateProfile(Long id, UpdateProfileRequest request);
+
+    void deleteUser(Long id);
+
+    void changePassword(Long id, ChangePasswordRequest request);
 }

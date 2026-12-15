@@ -8,6 +8,8 @@ import java.util.Optional;
 
 public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificationExecutor<User> {
 
+    Optional<User> findByIdAndDeletedFalse(Long id);
+
     Optional<User> findByUsernameAndDeletedFalse(String username);
 
     boolean existsByUsernameIgnoreCaseAndDeletedFalse(String username);

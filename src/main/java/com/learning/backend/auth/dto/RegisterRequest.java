@@ -24,4 +24,7 @@ public class RegisterRequest {
     private String fullName;
 
     private String phone;
+
+    @NotBlank(message = "OTP không được để trống")
+    private String otp;
 }
