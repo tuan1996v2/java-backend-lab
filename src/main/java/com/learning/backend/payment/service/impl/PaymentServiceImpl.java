@@ -113,14 +113,15 @@ public class PaymentServiceImpl implements PaymentService {
                 .method(request.getMethod())
                 .build();
         order.setStatus(OrderStatus.PAID);
+        order.setPaymentRequested(false);
         orderRepository.save(order);
-        paymentRepository.save(p);
+        Payment savedPayment = paymentRepository.save(p);
         DiningTable table = tableRepository.findById(order.getTableId()).orElse(null);
         if (table != null) {
             table.setStatus(TableStatus.AVAILABLE);
             tableRepository.save(table);
         }
-        return toResponse(p);
+        return toResponse(savedPayment);
     }
 
     @Override

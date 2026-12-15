@@ -1,0 +1,5 @@
+ALTER TABLE orders
+    ADD COLUMN IF NOT EXISTS payment_requested BOOLEAN NOT NULL DEFAULT FALSE;
+
+ALTER TABLE orders
+    ADD COLUMN IF NOT EXISTS payment_requested_at TIMESTAMP;

@@ -34,9 +34,9 @@ public class SecurityConfig {
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
                         .requestMatchers("/api/auth/**", "/swagger-ui/**", "/swagger-ui.html", "/v3/api-docs/**", "/h2-console/**").permitAll()
-                        // Luồng iPad / QR tại bàn: Khách xem thực đơn, xem bàn, đặt món & gọi thêm món không cần đăng nhập
-                        .requestMatchers(HttpMethod.GET, "/api/menu/**", "/api/tables/search").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/orders", "/api/orders/*/items").permitAll()
+                        // Luồng iPad cố định tại bàn: Khách xem thực đơn, xem đúng bàn đang gắn, đặt/thêm món, xem đơn & gọi thanh toán
+                        .requestMatchers(HttpMethod.GET, "/api/menu/**", "/api/tables/*").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/orders", "/api/orders/*/items", "/api/orders/*/request-payment").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/orders/*").permitAll()
                         .anyRequest().authenticated()
                 )

@@ -1,0 +1,10 @@
+CREATE TABLE IF NOT EXISTS floors (
+    id         BIGSERIAL PRIMARY KEY,
+    branch_id  BIGINT       NOT NULL DEFAULT 1,
+    created_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    updated_at TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    deleted    BOOLEAN      NOT NULL DEFAULT FALSE,
+    code       VARCHAR(20)  NOT NULL UNIQUE,
+    name       VARCHAR(50)  NOT NULL,
+    sort_order INTEGER      NOT NULL DEFAULT 0
+);

@@ -38,4 +38,10 @@ public class Order extends BaseEntity {
     @Column(nullable = false, precision = 12, scale = 2)
     @Builder.Default
     private BigDecimal totalAmount = BigDecimal.ZERO;
+
+    @Column(nullable = false)
+    @Builder.Default
+    private boolean paymentRequested = false;
+
+    private java.time.LocalDateTime paymentRequestedAt;
 }

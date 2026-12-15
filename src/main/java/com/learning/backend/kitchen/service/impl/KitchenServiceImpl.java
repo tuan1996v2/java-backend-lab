@@ -8,6 +8,10 @@ import com.learning.backend.order.dto.OrderItemResponse;
 import com.learning.backend.order.entity.OrderItem;
 import com.learning.backend.order.repository.OrderItemRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -18,26 +22,6 @@ public class KitchenServiceImpl implements KitchenService {
 
     private final OrderItemRepository orderItemRepository;
 
-    /**
-     * BÀI TẬP KITCHEN (Phần 1/2 — Enum State Machine):
-     * - Ngữ cảnh App Bếp: Đầu bếp bấm "Bắt đầu nấu" (`COOKING`) hoặc "Nấu xong"
-     * (`READY`) cho 1 món trong đơn.
-     * - Yêu cầu cụ thể (nhớ gắn `@Override` và `@Transactional`):
-     * 1. Tìm `OrderItem` theo `orderItemId` -> không thấy ném
-     * `ResourceNotFoundException`.
-     * 2. Kiểm tra chuyển trạng thái hợp lệ: nếu
-     * `!item.getKitchenStatus().canTransitionTo(nextStatus)`
-     * -> ném `BusinessException("Không thể chuyển trạng thái từ " +
-     * item.getKitchenStatus() + " sang " + nextStatus)`.
-     * 3. Cập nhật `item.setKitchenStatus(nextStatus)` và
-     * `orderItemRepository.save(item)`.
-     * 4. Trả về `toResponse(item)`.
-     * - Công cụ: `@Transactional`, `orderItemRepository.findById(...)`,
-     * `canTransitionTo(...)`, `BusinessException`.
-     */
-    // TODO 2 (Kitchen): Implement `updateKitchenStatus(Long orderItemId,
-    // KitchenItemStatus nextStatus)` tại đây
-
     private OrderItemResponse toResponse(OrderItem item) {
         return OrderItemResponse.builder()
                 .id(item.getId())
@@ -47,6 +31,8 @@ public class KitchenServiceImpl implements KitchenService {
                 .quantity(item.getQuantity())
                 .lineTotal(item.getLineTotal())
                 .note(item.getNote())
+                .kitchenStatus(item.getKitchenStatus())
+                .kitchenStatusLabel(item.getKitchenStatus() != null ? item.getKitchenStatus().getLabel() : null)
                 .build();
     }
 
@@ -54,7 +40,11 @@ public class KitchenServiceImpl implements KitchenService {
     @Transactional
     public OrderItemResponse updateKitchenStatus(Long orderItemId, KitchenItemStatus nextStatus) {
         OrderItem orderItem = orderItemRepository.findById(orderItemId)
-                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy order" + orderItemId));
+                .filter(item -> !item.isDeleted())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy món trong đơn: " + orderItemId));
+
+        validateTransitionRole(nextStatus);
+
         if (!orderItem.getKitchenStatus().canTransitionTo(nextStatus)) {
             throw new BusinessException(
                     "Không thể chuyển trạng thái từ " + orderItem.getKitchenStatus() + " sang " + nextStatus);
@@ -62,6 +52,32 @@ public class KitchenServiceImpl implements KitchenService {
         orderItem.setKitchenStatus(nextStatus);
         orderItemRepository.save(orderItem);
         return toResponse(orderItem);
+    }
 
+    private void validateTransitionRole(KitchenItemStatus nextStatus) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated() || auth instanceof AnonymousAuthenticationToken) {
+            return;
+        }
+        if (nextStatus == KitchenItemStatus.SERVED) {
+            if (!hasAnyRole(auth, "ROLE_WAITER", "ROLE_CASHIER", "ROLE_MANAGER", "ROLE_ADMIN")) {
+                throw new AccessDeniedException("Chỉ Phục vụ, Thu ngân, Quản lý hoặc Chủ mới có quyền xác nhận đã lên món");
+            }
+            return;
+        }
+        if (nextStatus == KitchenItemStatus.COOKING || nextStatus == KitchenItemStatus.READY) {
+            if (!hasAnyRole(auth, "ROLE_CHEF", "ROLE_MANAGER", "ROLE_ADMIN")) {
+                throw new AccessDeniedException("Chỉ Đầu bếp, Quản lý hoặc Chủ mới có quyền cập nhật chế biến bếp");
+            }
+        }
+    }
+
+    private boolean hasAnyRole(Authentication auth, String... expectedRoles) {
+        for (String role : expectedRoles) {
+            if (auth.getAuthorities().stream().anyMatch(a -> role.equals(a.getAuthority()))) {
+                return true;
+            }
+        }
+        return false;
     }
 }

@@ -166,7 +166,6 @@ public class MenuController {
 
     @Operation(summary = "Tìm kiếm có điều kiện")
     @GetMapping("/search")
-    @PreAuthorize("hasAnyRole('CASHIER', 'ADMIN')")
     public ApiResponse<PageResponse<MenuItemResponse>> searchMenuItems(
 
             @ParameterObject MenuItemFilterRequest filter,

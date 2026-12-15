@@ -2,6 +2,10 @@ package com.learning.backend.table.service.impl;
 
 import com.learning.backend.common.dto.PageResponse;
 import com.learning.backend.common.exception.BusinessException;
+import com.learning.backend.common.exception.ResourceNotFoundException;
+import com.learning.backend.order.entity.Order;
+import com.learning.backend.order.entity.OrderStatus;
+import com.learning.backend.order.repository.OrderRepository;
 import com.learning.backend.table.dto.CreateTableRequest;
 import com.learning.backend.table.dto.TableFilterRequest;
 import com.learning.backend.table.dto.TableResponse;
@@ -15,8 +19,16 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.Map;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -24,25 +36,9 @@ import org.springframework.transaction.annotation.Transactional;
 public class TableServiceImpl implements TableService {
 
     private final TableRepository tableRepository;
+    private final OrderRepository orderRepository;
 
-    /**
-     * BÀI TẬP BÀN ĂN (Phần 2/3 — Service gọi Specification + Pageable):
-     * - Ngữ cảnh App Mobile: Trả danh sách bàn ăn đã lọc + phân trang về cho màn
-     * hình Sơ đồ bàn.
-     * - Yêu cầu cụ thể:
-     * 1. Tạo `Specification<DiningTable> spec = TableSpecification.filter(filter);`
-     * 2. Gọi `tableRepository.findAll(spec, pageable).map(this::toResponse)`
-     * 3. Bọc kết quả vào `PageResponse.from(...)` và trả về.
-     * - Ví dụ luồng dữ liệu: `filter={area: "Tầng 1"}`, `pageable={page: 0, size:
-     * 10}` -> `PageResponse<TableResponse>`.
-     * - Công cụ: `TableSpecification.filter(filter)`,
-     * `tableRepository.findAll(spec, pageable)`, `this::toResponse`,
-     * `PageResponse.from(...)`.
-     */
-    // TODO 3: Implement `searchTables(TableFilterRequest filter, Pageable
-    // pageable)` tại đây
-
-    private TableResponse toResponse(DiningTable table) {
+    private TableResponse toResponse(DiningTable table, Order activeOrder) {
         return TableResponse.builder()
                 .id(table.getId())
                 .code(table.getCode())
@@ -51,39 +47,170 @@ public class TableServiceImpl implements TableService {
                 .capacity(table.getCapacity())
                 .status(table.getStatus())
                 .statusLabel(table.getStatus() != null ? table.getStatus().getLabel() : null)
+                .activeOrderId(activeOrder != null ? activeOrder.getId() : null)
+                .paymentRequested(activeOrder != null && activeOrder.isPaymentRequested())
                 .build();
     }
 
     @Override
     public PageResponse<TableResponse> searchTables(TableFilterRequest filter, Pageable pageable) {
         Specification<DiningTable> spec = TableSpecification.filter(filter);
-        Page<TableResponse> page = tableRepository.findAll(spec, pageable).map(i -> toResponse(i));
-        return PageResponse.from(page);
+        Page<DiningTable> tablePage = tableRepository.findAll(spec, pageable);
+        List<Long> tableIds = tablePage.getContent().stream().map(DiningTable::getId).toList();
+        Map<Long, Order> openOrdersByTable = tableIds.isEmpty()
+                ? Map.of()
+                : orderRepository.findByStatusAndDeletedFalseAndTableIdIn(OrderStatus.OPEN, tableIds)
+                        .stream()
+                        .collect(Collectors.toMap(Order::getTableId, Function.identity(), (first, second) -> second));
 
+        Page<TableResponse> page = tablePage.map(table -> toResponse(table, openOrdersByTable.get(table.getId())));
+        return PageResponse.from(page);
     }
 
-    // TODO 3 (Luyện tập Table): Implement `createTable(CreateTableRequest request)`
-    // (nhớ `@Override` và `@Transactional`)
-    // 1. Check trùng `code` -> `BusinessException("Mã bàn đã tồn tại: " +
-    // request.getCode(), HttpStatus.CONFLICT)`
-    // 2. Tạo `DiningTable` (status mặc định `TableStatus.AVAILABLE`), `save(...)`,
-    // trả về `toResponse(...)`.
+    @Override
+    public TableResponse getTableById(Long id) {
+        DiningTable table = tableRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bàn với id: " + id));
+        Order activeOrder = orderRepository
+                .findFirstByTableIdAndStatusAndDeletedFalseOrderByIdDesc(id, OrderStatus.OPEN)
+                .orElse(null);
+        return toResponse(table, activeOrder);
+    }
+
     @Override
     @Transactional
     public TableResponse createTable(CreateTableRequest request) {
-        Boolean check = tableRepository.existsByCodeIgnoreCaseAndDeletedFalse(request.getCode());
-        if (check) {
-            throw new BusinessException("Mã bàn đã tồn tại: " + request.getCode(), HttpStatus.CONFLICT);
+        String code = request.getCode().trim().toUpperCase();
+        boolean exists = tableRepository.existsByCodeIgnoreCaseAndDeletedFalse(code);
+        if (exists) {
+            throw new BusinessException("Mã bàn đã tồn tại: " + code, HttpStatus.CONFLICT);
         }
         DiningTable table = DiningTable.builder()
-                .code(request.getCode())
-                .name(request.getName())
-                .area(request.getArea())
+                .code(code)
+                .name(request.getName().trim())
+                .area(request.getArea().trim())
                 .capacity(request.getCapacity())
                 .status(TableStatus.AVAILABLE)
                 .build();
         DiningTable saved = tableRepository.save(table);
-        return toResponse(saved);
+        return toResponse(saved, null);
     }
 
+    @Override
+    @Transactional
+    public TableResponse updateTable(Long id, CreateTableRequest request) {
+        DiningTable table = tableRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bàn với id: " + id));
+        String code = request.getCode().trim().toUpperCase();
+        if (tableRepository.existsByCodeIgnoreCaseAndDeletedFalseAndIdNot(code, id)) {
+            throw new BusinessException("Mã bàn đã tồn tại: " + code, HttpStatus.CONFLICT);
+        }
+        table.setCode(code);
+        table.setName(request.getName().trim());
+        table.setArea(request.getArea().trim());
+        table.setCapacity(request.getCapacity());
+        DiningTable saved = tableRepository.save(table);
+        Order activeOrder = orderRepository
+                .findFirstByTableIdAndStatusAndDeletedFalseOrderByIdDesc(id, OrderStatus.OPEN)
+                .orElse(null);
+        return toResponse(saved, activeOrder);
+    }
+
+    @Override
+    @Transactional
+    public void deleteTable(Long id) {
+        DiningTable table = tableRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bàn với id: " + id));
+        boolean hasOpenOrder = orderRepository
+                .findFirstByTableIdAndStatusAndDeletedFalseOrderByIdDesc(id, OrderStatus.OPEN)
+                .isPresent();
+        if (table.getStatus() == TableStatus.OCCUPIED || hasOpenOrder) {
+            throw new BusinessException("Bàn đang có khách hoặc đơn hàng chưa thanh toán, không thể xóa",
+                    HttpStatus.CONFLICT);
+        }
+        table.setDeleted(true);
+        tableRepository.save(table);
+    }
+
+    @Override
+    @Transactional
+    public TableResponse updateTableStatus(Long id, TableStatus nextStatus) {
+        DiningTable table = tableRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bàn với id: " + id));
+
+        boolean isManagerOrAdmin = hasAnyRole("ROLE_ADMIN", "ROLE_MANAGER");
+        boolean involvesLock = table.getStatus() == TableStatus.LOCKED || nextStatus == TableStatus.LOCKED;
+        if (involvesLock && !isManagerOrAdmin) {
+            throw new AccessDeniedException("Chỉ Quản lý hoặc Chủ nhà hàng mới có quyền khóa/mở khóa bàn");
+        }
+
+        Order activeOrder = orderRepository
+                .findFirstByTableIdAndStatusAndDeletedFalseOrderByIdDesc(id, OrderStatus.OPEN)
+                .orElse(null);
+        if (activeOrder != null && nextStatus != TableStatus.OCCUPIED) {
+            throw new BusinessException(
+                    "Bàn đang có đơn hàng chưa thanh toán (#" + activeOrder.getOrderCode() + ")",
+                    HttpStatus.CONFLICT);
+        }
+
+        table.setStatus(nextStatus);
+        DiningTable saved = tableRepository.save(table);
+        return toResponse(saved, activeOrder);
+    }
+
+    @Override
+    @Transactional
+    public TableResponse transferTable(Long fromTableId, Long toTableId) {
+        if (fromTableId.equals(toTableId)) {
+            throw new BusinessException("Bàn chuyển đến phải khác bàn hiện tại", HttpStatus.BAD_REQUEST);
+        }
+
+        DiningTable fromTable = tableRepository.findByIdAndDeletedFalse(fromTableId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bàn nguồn với id: " + fromTableId));
+        DiningTable toTable = tableRepository.findByIdAndDeletedFalse(toTableId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bàn đích với id: " + toTableId));
+
+        if (toTable.getStatus() == TableStatus.LOCKED) {
+            throw new BusinessException("Bàn đích đang bị khóa, không thể chuyển đến", HttpStatus.CONFLICT);
+        }
+        if (toTable.getStatus() != TableStatus.AVAILABLE) {
+            throw new BusinessException(
+                    "Bàn đích không ở trạng thái trống (" + toTable.getStatus().getLabel() + ")",
+                    HttpStatus.CONFLICT);
+        }
+        boolean toTableHasOpenOrder = orderRepository
+                .findFirstByTableIdAndStatusAndDeletedFalseOrderByIdDesc(toTableId, OrderStatus.OPEN)
+                .isPresent();
+        if (toTableHasOpenOrder) {
+            throw new BusinessException("Bàn đích đang có đơn hàng chưa thanh toán", HttpStatus.CONFLICT);
+        }
+
+        Order activeOrder = orderRepository
+                .findFirstByTableIdAndStatusAndDeletedFalseOrderByIdDesc(fromTableId, OrderStatus.OPEN)
+                .orElseThrow(() -> new BusinessException(
+                        "Bàn nguồn hiện không có đơn hàng đang mở để chuyển",
+                        HttpStatus.CONFLICT));
+
+        activeOrder.setTableId(toTableId);
+        orderRepository.save(activeOrder);
+
+        fromTable.setStatus(TableStatus.AVAILABLE);
+        toTable.setStatus(TableStatus.OCCUPIED);
+        tableRepository.saveAll(List.of(fromTable, toTable));
+
+        return toResponse(toTable, activeOrder);
+    }
+
+    private boolean hasAnyRole(String... expectedRoles) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || auth.getAuthorities() == null) {
+            return false;
+        }
+        for (String role : expectedRoles) {
+            if (auth.getAuthorities().stream().anyMatch(a -> role.equals(a.getAuthority()))) {
+                return true;
+            }
+        }
+        return false;
+    }
 }

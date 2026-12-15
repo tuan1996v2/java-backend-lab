@@ -22,11 +22,12 @@ public class OrderSpecification {
     public static Specification<Order> filter(OrderFilterRequest filter) {
         return (root, query, cb) -> {
             List<Predicate> predicates = new ArrayList<>();
+            predicates.add(cb.isFalse(root.get("deleted")));
             if (filter != null && filter.getTableId() != null) {
                 predicates.add(cb.equal(root.get("tableId"), filter.getTableId()));
             }
             if (filter != null && filter.getStatus() != null) {
-                predicates.add(cb.equal(root.get("status"), filter.getTableId()));
+                predicates.add(cb.equal(root.get("status"), filter.getStatus()));
             }
             return cb.and(predicates.toArray(new Predicate[0]));
         };

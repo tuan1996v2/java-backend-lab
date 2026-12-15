@@ -18,4 +18,6 @@ public class TableResponse {
     private Integer capacity;
     private TableStatus status;
     private String statusLabel;
+    private Long activeOrderId;
+    private boolean paymentRequested;
 }

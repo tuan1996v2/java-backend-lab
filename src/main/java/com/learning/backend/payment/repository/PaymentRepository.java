@@ -18,7 +18,7 @@ public interface PaymentRepository extends JpaRepository<Payment, Long>, JpaSpec
     @Query(value = """
             SELECT method AS method,
             COUNT(*) AS totalOrders,
-            COALESCE(SUM(final_amount),0) AS totalRevenue,
+            COALESCE(SUM(final_amount),0) AS totalRevenue
             FROM payments
             WHERE deleted = false
             GROUP BY method

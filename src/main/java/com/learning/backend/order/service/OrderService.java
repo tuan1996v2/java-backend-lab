@@ -24,4 +24,6 @@ public interface OrderService {
     // CreateOrderItemRequest request);`
 
     OrderResponse addItemToOrder(Long orderId, CreateOrderItemRequest request);
+
+    OrderResponse requestPayment(Long orderId);
 }

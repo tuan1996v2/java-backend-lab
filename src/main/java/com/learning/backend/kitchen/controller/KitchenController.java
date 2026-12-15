@@ -37,10 +37,9 @@ public class KitchenController {
      * - Công cụ: `@PatchMapping`, `@PathVariable`, `@RequestParam`,
      * `KitchenItemStatus`.
      */
-    // TODO 3 (Kitchen): Viết endpoint `updateKitchenStatus` tại đây
-    @Operation(summary = "Cập nhật trạng thái món ăn ở bếp")
+    @Operation(summary = "Cập nhật trạng thái món ăn ở bếp / phục vụ bàn")
     @PatchMapping("/items/{id}/status")
-    @PreAuthorize("hasAnyRole('CHEF', 'MANAGER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('CHEF', 'WAITER', 'CASHIER', 'MANAGER', 'ADMIN')")
     public ApiResponse<OrderItemResponse> updateStatus(@PathVariable Long id,
             @RequestParam KitchenItemStatus status) {
         return ApiResponse.ok("Cập nhật trạng thái thành công", kitchenService.updateKitchenStatus(id, status));

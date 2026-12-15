@@ -24,6 +24,8 @@ public class OrderResponse {
     private OrderStatus status;
     private String statusLabel;
     private BigDecimal totalAmount;
+    private boolean paymentRequested;
+    private LocalDateTime paymentRequestedAt;
     private LocalDateTime createdAt;
     private List<OrderItemResponse> items;
 }

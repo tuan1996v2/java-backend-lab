@@ -35,7 +35,11 @@ import org.springframework.transaction.annotation.Transactional;
 import java.math.BigDecimal;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Optional;
+import java.util.Map;
+import java.util.stream.Collectors;
+import org.springframework.security.authentication.AnonymousAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 
 @Service
 @RequiredArgsConstructor
@@ -75,15 +79,19 @@ public class OrderServiceImpl implements OrderService {
                                 .quantity(item.getQuantity())
                                 .lineTotal(item.getLineTotal())
                                 .note(item.getNote())
+                                .kitchenStatus(item.getKitchenStatus())
+                                .kitchenStatusLabel(item.getKitchenStatus() != null
+                                                ? item.getKitchenStatus().getLabel()
+                                                : null)
                                 .build();
         }
 
         @Override
         public OrderResponse getOrderDetail(Long id) {
-                List<OrderItem> orderItems = orderItemRepository.findByOrderIdAndDeletedFalse(id);
                 Order order = orderRepository.findByIdAndDeletedFalse(id)
                                 .orElseThrow(() -> new ResourceNotFoundException(
                                                 "Không tìm thấy đơn hàng với id: " + id));
+                List<OrderItem> orderItems = orderItemRepository.findByOrderIdAndDeletedFalse(id);
                 String tableName = tableRepository.findById(order.getTableId()).map(DiningTable::getName)
                                 .orElse("Bàn #" + order.getTableId());
                 List<OrderItemResponse> items = orderItems.stream().map(this::toItemResponse).toList();
@@ -91,9 +99,14 @@ public class OrderServiceImpl implements OrderService {
                                 .id(order.getId())
                                 .orderCode(order.getOrderCode())
                                 .tableId(order.getTableId())
-                                .tableName(tableName).status(order.getStatus())
+                                .tableName(tableName)
+                                .status(order.getStatus())
                                 .statusLabel(order.getStatus().getLabel())
-                                .totalAmount(order.getTotalAmount()).createdAt(order.getCreatedAt()).items(items)
+                                .totalAmount(order.getTotalAmount())
+                                .paymentRequested(order.isPaymentRequested())
+                                .paymentRequestedAt(order.getPaymentRequestedAt())
+                                .createdAt(order.getCreatedAt())
+                                .items(items)
                                 .build();
 
         }
@@ -136,11 +149,22 @@ public class OrderServiceImpl implements OrderService {
         @Override
         @Transactional
         public OrderResponse createOrder(CreateOrderRequest request) {
-                DiningTable table = tableRepository.findById(request.getTableId())
+                DiningTable table = tableRepository.findByIdAndDeletedFalse(request.getTableId())
                                 .orElseThrow(() -> new ResourceNotFoundException(
                                                 "Không tìm thấy bàn với id: " + request.getTableId()));
-                if (table.getStatus() == TableStatus.OCCUPIED) {
-                        throw new BusinessException("Bàn đang có khách ", HttpStatus.CONFLICT);
+                if (table.getStatus() == TableStatus.LOCKED) {
+                        throw new BusinessException("Bàn đang bị khóa, không thể tạo đơn", HttpStatus.CONFLICT);
+                }
+                if (table.getStatus() == TableStatus.RESERVED && !isStaffAuthenticated()) {
+                        throw new BusinessException("Bàn đang được đặt trước, vui lòng liên hệ nhân viên để mở bàn",
+                                        HttpStatus.CONFLICT);
+                }
+                boolean hasOpenOrder = orderRepository
+                                .findFirstByTableIdAndStatusAndDeletedFalseOrderByIdDesc(table.getId(), OrderStatus.OPEN)
+                                .isPresent();
+                if (table.getStatus() == TableStatus.OCCUPIED || hasOpenOrder) {
+                        throw new BusinessException("Bàn đang có khách, vui lòng gọi thêm món vào đơn hiện tại",
+                                        HttpStatus.CONFLICT);
                 }
                 Order order = Order.builder()
                                 .orderCode("ORD-" + System.currentTimeMillis())
@@ -185,56 +209,55 @@ public class OrderServiceImpl implements OrderService {
                 return getOrderDetail(order.getId());
         }
 
-        private OrderResponse toResponse(Order o) {
+        private OrderResponse toResponse(Order o, String tableName) {
                 return OrderResponse.builder()
                                 .id(o.getId())
                                 .orderCode(o.getOrderCode())
                                 .tableId(o.getTableId())
+                                .tableName(tableName)
                                 .status(o.getStatus())
                                 .statusLabel(o.getStatus().getLabel())
                                 .totalAmount(o.getTotalAmount())
+                                .paymentRequested(o.isPaymentRequested())
+                                .paymentRequestedAt(o.getPaymentRequestedAt())
                                 .createdAt(o.getCreatedAt())
                                 .items(List.of())
                                 .build();
         }
 
-        // TODO 3 (Tự lực): Implement `getOrders(OrderFilterRequest filter, Pageable
-        // pageable)` tại đây
-        // Gợi ý: gọi `OrderSpecification.filter(filter)` ->
-        // `orderRepository.findAll(spec, pageable)`
-        // rồi `.map(o -> ...)` sang `OrderResponse` (có thể để `items = List.of()` ở
-        // màn hình danh sách) và `PageResponse.from(...)`.
         @Override
         public PageResponse<OrderResponse> getOrders(OrderFilterRequest filterRequest, Pageable pageable) {
                 Specification<Order> spec = OrderSpecification.filter(filterRequest);
-                Page<OrderResponse> page = orderRepository.findAll(spec, pageable).map(this::toResponse);
+                Page<Order> orderPage = orderRepository.findAll(spec, pageable);
+                List<Long> tableIds = orderPage.getContent().stream().map(Order::getTableId).distinct().toList();
+                Map<Long, String> tableNames = tableIds.isEmpty()
+                                ? Map.of()
+                                : tableRepository.findAllById(tableIds).stream()
+                                                .collect(Collectors.toMap(DiningTable::getId, DiningTable::getName,
+                                                                (first, second) -> first));
+                Page<OrderResponse> page = orderPage.map(
+                                o -> toResponse(o, tableNames.getOrDefault(o.getTableId(), "Bàn #" + o.getTableId())));
                 return PageResponse.from(page);
-
         }
 
-        // TODO 6 (Luyện tập thêm): Implement `addItemToOrder(Long orderId,
-        // CreateOrderItemRequest request)` tại đây
-        // Yêu cầu (nhớ gắn `@Override` và `@Transactional`):
-        // 1. Tìm `Order` theo `orderId` (không thấy -> `ResourceNotFoundException`).
-        // 2. Nếu `order.getStatus() != OrderStatus.OPEN` -> ném `BusinessException("Đơn
-        // hàng đã đóng, không thể gọi thêm món")`.
-        // 3. Tìm `MenuItem` theo `request.getMenuItemId()` (không thấy -> 404, nếu
-        // `SOLD_OUT` -> `BusinessException`).
-        // 4. Tính `lineTotal`, lưu `OrderItem` mới (nhớ `.orderId(order.getId())`),
-        // cộng dồn vào `order.getTotalAmount()` rồi `orderRepository.save(order)`.
-        // 5. Trả về `getOrderDetail(order.getId())`.
         @Override
         @Transactional
         public OrderResponse addItemToOrder(Long orderId, CreateOrderItemRequest request) {
-                Order order = orderRepository.findById(orderId).orElseThrow(
-                                () -> new ResourceNotFoundException("Khong tìm thấy sản phẩm có id : " + orderId));
+                Order order = orderRepository.findByIdAndDeletedFalse(orderId).orElseThrow(
+                                () -> new ResourceNotFoundException("Không tìm thấy đơn hàng với id: " + orderId));
                 if (order.getStatus() != OrderStatus.OPEN) {
-                        throw new BusinessException("Đơn hàng đã đống, không thể gọi thêm món");
+                        throw new BusinessException("Đơn hàng đã đóng, không thể gọi thêm món");
+                }
+                DiningTable table = tableRepository.findByIdAndDeletedFalse(order.getTableId())
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                "Không tìm thấy bàn với id: " + order.getTableId()));
+                if (table.getStatus() == TableStatus.LOCKED) {
+                        throw new BusinessException("Bàn đang bị khóa, không thể gọi thêm món", HttpStatus.CONFLICT);
                 }
                 MenuItem item = menuItemRepository.findById(request.getMenuItemId())
-                                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy sản phẩm"));
+                                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy món ăn"));
                 if (item.getStatus() == MenuItemStatus.SOLD_OUT) {
-                        throw new BusinessException("sản phẩm đã hết");
+                        throw new BusinessException("Món ăn đã hết hàng");
                 }
                 BigDecimal lineTotal = item.getPrice().multiply(BigDecimal.valueOf(request.getQuantity()));
                 OrderItem orderItem = OrderItem.builder()
@@ -248,9 +271,31 @@ public class OrderServiceImpl implements OrderService {
                                 .build();
                 orderItemRepository.save(orderItem);
                 order.setTotalAmount(order.getTotalAmount().add(lineTotal));
+                order.setPaymentRequested(false);
+                order.setPaymentRequestedAt(null);
                 orderRepository.save(order);
                 return getOrderDetail(orderId);
+        }
 
+        @Override
+        @Transactional
+        public OrderResponse requestPayment(Long orderId) {
+                Order order = orderRepository.findByIdAndDeletedFalse(orderId)
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                "Không tìm thấy đơn hàng với id: " + orderId));
+                if (order.getStatus() != OrderStatus.OPEN) {
+                        throw new BusinessException("Đơn hàng đã đóng, không thể yêu cầu thanh toán",
+                                        HttpStatus.CONFLICT);
+                }
+                order.setPaymentRequested(true);
+                order.setPaymentRequestedAt(LocalDateTime.now());
+                orderRepository.save(order);
+                return getOrderDetail(orderId);
+        }
+
+        private boolean isStaffAuthenticated() {
+                Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+                return auth != null && auth.isAuthenticated() && !(auth instanceof AnonymousAuthenticationToken);
         }
 
 }

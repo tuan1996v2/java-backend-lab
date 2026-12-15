@@ -1,5 +1,6 @@
 package com.learning.backend.order.dto;
 
+import com.learning.backend.kitchen.entity.KitchenItemStatus;
 import lombok.AllArgsConstructor;
 import lombok.Builder;
 import lombok.Getter;
@@ -21,4 +22,6 @@ public class OrderItemResponse {
     private Integer quantity;
     private BigDecimal lineTotal;
     private String note;
+    private KitchenItemStatus kitchenStatus;
+    private String kitchenStatusLabel;
 }
