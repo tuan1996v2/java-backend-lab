@@ -70,7 +70,7 @@ public class OrderServiceImpl implements OrderService {
          */
         // TODO 4: Implement `getOrderDetail(Long id)` tại đây
 
-        private OrderItemResponse toItemResponse(OrderItem item) {
+        private OrderItemResponse toItemResponse(OrderItem item, String imageUrl) {
                 return OrderItemResponse.builder()
                                 .id(item.getId())
                                 .menuItemId(item.getMenuItemId())
@@ -79,6 +79,7 @@ public class OrderServiceImpl implements OrderService {
                                 .quantity(item.getQuantity())
                                 .lineTotal(item.getLineTotal())
                                 .note(item.getNote())
+                                .imageUrl(imageUrl)
                                 .kitchenStatus(item.getKitchenStatus())
                                 .kitchenStatusLabel(item.getKitchenStatus() != null
                                                 ? item.getKitchenStatus().getLabel()
@@ -92,9 +93,18 @@ public class OrderServiceImpl implements OrderService {
                                 .orElseThrow(() -> new ResourceNotFoundException(
                                                 "Không tìm thấy đơn hàng với id: " + id));
                 List<OrderItem> orderItems = orderItemRepository.findByOrderIdAndDeletedFalse(id);
+                List<Long> menuIds = orderItems.stream().map(OrderItem::getMenuItemId).distinct().toList();
+                Map<Long, String> imageByMenuId = menuIds.isEmpty()
+                                ? Map.of()
+                                : menuItemRepository.findAllById(menuIds).stream()
+                                                .filter(m -> m.getImageUrl() != null)
+                                                .collect(Collectors.toMap(MenuItem::getId, MenuItem::getImageUrl,
+                                                                (first, second) -> first));
                 String tableName = tableRepository.findById(order.getTableId()).map(DiningTable::getName)
                                 .orElse("Bàn #" + order.getTableId());
-                List<OrderItemResponse> items = orderItems.stream().map(this::toItemResponse).toList();
+                List<OrderItemResponse> items = orderItems.stream()
+                                .map(entry -> toItemResponse(entry, imageByMenuId.get(entry.getMenuItemId())))
+                                .toList();
                 return OrderResponse.builder()
                                 .id(order.getId())
                                 .orderCode(order.getOrderCode())

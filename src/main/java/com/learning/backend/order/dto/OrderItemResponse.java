@@ -22,6 +22,7 @@ public class OrderItemResponse {
     private Integer quantity;
     private BigDecimal lineTotal;
     private String note;
+    private String imageUrl;
     private KitchenItemStatus kitchenStatus;
     private String kitchenStatusLabel;
 }
