@@ -19,6 +19,8 @@ import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
 import org.springframework.http.HttpStatus;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -80,6 +82,7 @@ public class UserServiceImpl implements UserService {
     public UserResponse updateProfile(Long id, UpdateProfileRequest request) {
         User user = userRepository.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người dùng với id: " + id));
+        assertCanMutateUser(user);
         user.setFullName(request.getFullName().trim());
         user.setPhone(request.getPhone() != null ? request.getPhone().trim() : null);
         return toResponse(userRepository.save(user));
@@ -100,11 +103,58 @@ public class UserServiceImpl implements UserService {
     public void changePassword(Long id, ChangePasswordRequest request) {
         User user = userRepository.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người dùng với id: " + id));
+        assertCanMutateUser(user);
+        applyPasswordChange(user, request);
+    }
+
+    @Override
+    public UserResponse getMyProfile(String username) {
+        User user = userRepository.findByUsernameAndDeletedFalse(username.trim().toLowerCase())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người dùng: " + username));
+        return toResponse(user);
+    }
+
+    @Override
+    @Transactional
+    public UserResponse updateMyProfile(String username, UpdateProfileRequest request) {
+        User user = userRepository.findByUsernameAndDeletedFalse(username.trim().toLowerCase())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người dùng: " + username));
+        user.setFullName(request.getFullName().trim());
+        user.setPhone(request.getPhone() != null ? request.getPhone().trim() : null);
+        return toResponse(userRepository.save(user));
+    }
+
+    @Override
+    @Transactional
+    public void changeMyPassword(String username, ChangePasswordRequest request) {
+        User user = userRepository.findByUsernameAndDeletedFalse(username.trim().toLowerCase())
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người dùng: " + username));
+        applyPasswordChange(user, request);
+    }
+
+    private void applyPasswordChange(User user, ChangePasswordRequest request) {
+        String otp = request.getOtp() != null ? request.getOtp().trim() : "";
+        if (!otp.matches("\\d{6}")) {
+            throw new BusinessException("Mã OTP phải gồm 6 chữ số", HttpStatus.BAD_REQUEST);
+        }
         if (!passwordEncoder.matches(request.getOldPassword(), user.getPassword())) {
             throw new BusinessException("Mật khẩu cũ không đúng", HttpStatus.BAD_REQUEST);
         }
         user.setPassword(passwordEncoder.encode(request.getNewPassword()));
         userRepository.save(user);
+    }
+
+    private void assertCanMutateUser(User targetUser) {
+        Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+        if (auth == null || !auth.isAuthenticated()) {
+            throw new BusinessException("Chưa xác thực người dùng", HttpStatus.UNAUTHORIZED);
+        }
+        boolean isManagerOrAdmin = auth.getAuthorities().stream()
+                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority()) || "ROLE_MANAGER".equals(a.getAuthority()));
+        boolean isOwner = targetUser.getUsername().equalsIgnoreCase(auth.getName());
+        if (!isManagerOrAdmin && !isOwner) {
+            throw new BusinessException("Bạn không có quyền thao tác tài khoản này", HttpStatus.FORBIDDEN);
+        }
     }
 
     private UserResponse toResponse(User user) {

@@ -10,9 +10,6 @@ import com.learning.backend.auth.security.JwtService;
 import com.learning.backend.auth.service.AuthService;
 import com.learning.backend.common.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
-
-import java.util.Optional;
-
 import org.springframework.http.HttpStatus;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
@@ -27,23 +24,6 @@ public class AuthServiceImpl implements AuthService {
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
 
-    /**
-     * TODO 3 (Auth — Đăng ký tài khoản mới):
-     * - Nhớ gắn `@Override` và `@Transactional`.
-     * - Các bước:
-     * 1. Check trùng `username` bằng
-     * `userRepository.existsByUsernameIgnoreCaseAndDeletedFalse(request.getUsername())`
-     * -> nếu trùng ném `BusinessException("Username đã tồn tại",
-     * HttpStatus.CONFLICT)`.
-     * 2. Tạo `User` mới: `password = passwordEncoder.encode(request.getPassword())`
-     * (băm BCrypt!).
-     * 3. Lưu `User saved = userRepository.save(user);`
-     * 4. Tạo JWT: `String token = jwtService.generateToken(saved.getUsername(),
-     * saved.getRole());`
-     * 5. Trả về
-     * `AuthResponse.builder().accessToken(token).username(...).fullName(...).role(...).build()`.
-     */
-    // TODO 3: Implement `register(RegisterRequest request)` tại đây
     @Override
     @Transactional
     public AuthResponse register(RegisterRequest request) {
@@ -51,34 +31,32 @@ public class AuthServiceImpl implements AuthService {
         if (userRepository.existsByUsernameIgnoreCaseAndDeletedFalse(userName)) {
             throw new BusinessException("Username đã tồn tại", HttpStatus.CONFLICT);
         }
+        String otp = request.getOtp() != null ? request.getOtp().trim() : "";
+        if (!otp.matches("\\d{6}")) {
+            throw new BusinessException("Mã OTP phải gồm 6 chữ số", HttpStatus.BAD_REQUEST);
+        }
+
         String password = passwordEncoder.encode(request.getPassword());
         User user = User.builder()
                 .username(userName)
                 .password(password)
-                .fullName(request.getFullName())
-                .phone(request.getPhone())
+                .fullName(request.getFullName().trim())
+                .phone(request.getPhone() != null ? request.getPhone().trim() : null)
                 .role(Role.STAFF)
+                .active(true)
                 .build();
         User saved = userRepository.save(user);
         String token = jwtService.generateToken(saved.getUsername(), saved.getRole());
-        return AuthResponse.builder().accessToken(token).username(userName).fullName(user.getFullName())
-                .role(user.getRole()).build();
+        return AuthResponse.builder()
+                .accessToken(token)
+                .userId(saved.getId())
+                .username(saved.getUsername())
+                .fullName(saved.getFullName())
+                .phone(saved.getPhone())
+                .role(saved.getRole())
+                .build();
     }
 
-    /**
-     * TODO 4 (Auth — Đăng nhập):
-     * - Các bước:
-     * 1. Tìm `User` theo `request.getUsername()` -> không thấy ném
-     * `BusinessException("Sai tài khoản hoặc mật khẩu", HttpStatus.UNAUTHORIZED)`.
-     * 2. Kiểm tra mật khẩu bằng `passwordEncoder.matches(request.getPassword(),
-     * user.getPassword())`
-     * -> nếu `false` ném `BusinessException("Sai tài khoản hoặc mật khẩu",
-     * HttpStatus.UNAUTHORIZED)`.
-     * 3. Tạo JWT: `String token = jwtService.generateToken(user.getUsername(),
-     * user.getRole());`
-     * 4. Trả về `AuthResponse`.
-     */
-    // TODO 4: Implement `login(LoginRequest request)` tại đây
     @Override
     @Transactional
     public AuthResponse login(LoginRequest request) {
@@ -86,15 +64,22 @@ public class AuthServiceImpl implements AuthService {
         String password = request.getPassword().trim();
 
         User user = userRepository.findByUsernameAndDeletedFalse(userName)
-                .orElseThrow(() -> new BusinessException("Sai tài khoản hoặc mật khẩu"));
-        if (passwordEncoder.matches(password, user.getPassword())) {
-            throw new BusinessException("Sai mật khẩu hoạc tài khoản");
+                .orElseThrow(() -> new BusinessException("Sai tài khoản hoặc mật khẩu", HttpStatus.UNAUTHORIZED));
+        if (!user.isActive()) {
+            throw new BusinessException("Tài khoản đã bị khóa hoặc ngưng hoạt động", HttpStatus.FORBIDDEN);
+        }
+        if (!passwordEncoder.matches(password, user.getPassword())) {
+            throw new BusinessException("Sai tài khoản hoặc mật khẩu", HttpStatus.UNAUTHORIZED);
         }
 
-        String token = jwtService.generateToken(userName, user.getRole());
-        return AuthResponse.builder().accessToken(token).username(userName).fullName(user.getFullName())
-                .role(user.getRole()).build();
-
+        String token = jwtService.generateToken(user.getUsername(), user.getRole());
+        return AuthResponse.builder()
+                .accessToken(token)
+                .userId(user.getId())
+                .username(user.getUsername())
+                .fullName(user.getFullName())
+                .phone(user.getPhone())
+                .role(user.getRole())
+                .build();
     }
-
 }

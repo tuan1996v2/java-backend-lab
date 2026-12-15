@@ -27,4 +27,10 @@ public interface UserService {
     void deleteUser(Long id);
 
     void changePassword(Long id, ChangePasswordRequest request);
+
+    UserResponse getMyProfile(String username);
+
+    UserResponse updateMyProfile(String username, UpdateProfileRequest request);
+
+    void changeMyPassword(String username, ChangePasswordRequest request);
 }
