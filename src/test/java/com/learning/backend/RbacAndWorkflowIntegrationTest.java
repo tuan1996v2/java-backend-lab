@@ -8,6 +8,7 @@ import com.learning.backend.menu.repository.MenuItemRepository;
 import com.learning.backend.table.entity.DiningTable;
 import com.learning.backend.table.entity.TableStatus;
 import com.learning.backend.table.repository.TableRepository;
+import java.util.List;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -179,5 +180,102 @@ class RbacAndWorkflowIntegrationTest {
                         .content("{\"status\":\"AVAILABLE\"}"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.data.status").value("AVAILABLE"));
+    }
+
+    @Test
+    void kitchenQueueAndBatchAggregationWorkAcrossMultipleTables() throws Exception {
+        List<DiningTable> freeTables = tableRepository.findAll().stream()
+                .filter(t -> t.getStatus() == TableStatus.AVAILABLE)
+                .limit(3)
+                .toList();
+        List<MenuItem> dishes = menuItemRepository.findAll().stream()
+                .filter(m -> m.getStatus() == MenuItemStatus.AVAILABLE)
+                .limit(3)
+                .toList();
+        if (freeTables.size() < 3 || dishes.size() < 3) {
+            throw new IllegalStateException("Expected at least 3 available tables and 3 menu items in seed data");
+        }
+
+        DiningTable t1 = freeTables.get(0);
+        DiningTable t2 = freeTables.get(1);
+        DiningTable t3 = freeTables.get(2);
+        MenuItem d1 = dishes.get(0);
+        MenuItem d2 = dishes.get(1);
+        MenuItem d3 = dishes.get(2);
+
+        String chefToken = loginAs("chef_hung", "123456");
+
+        mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "tableId": %d, "items": [{ "menuItemId": %d, "quantity": 1 }] }
+                                """.formatted(t1.getId(), d1.getId())))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "tableId": %d, "items": [
+                                  { "menuItemId": %d, "quantity": 1, "note": "Ít cay" },
+                                  { "menuItemId": %d, "quantity": 1 }
+                                ] }
+                                """.formatted(t2.getId(), d1.getId(), d2.getId())))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "tableId": %d, "items": [
+                                  { "menuItemId": %d, "quantity": 1 },
+                                  { "menuItemId": %d, "quantity": 1 }
+                                ] }
+                                """.formatted(t3.getId(), d2.getId(), d3.getId())))
+                .andExpect(status().isCreated());
+
+        // Check chronological FIFO queue
+        mockMvc.perform(get("/api/kitchen/queue")
+                        .param("status", "PENDING")
+                        .header("Authorization", "Bearer " + chefToken))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(org.hamcrest.Matchers.greaterThanOrEqualTo(5)));
+
+        // Check grouped dish batches
+        MvcResult batchResult = mockMvc.perform(get("/api/kitchen/batches")
+                        .param("status", "PENDING")
+                        .header("Authorization", "Bearer " + chefToken))
+                .andExpect(status().isOk())
+                .andReturn();
+
+        JsonNode batches = objectMapper.readTree(batchResult.getResponse().getContentAsString()).path("data");
+        JsonNode d1Batch = null;
+        JsonNode d2Batch = null;
+        JsonNode d3Batch = null;
+        for (JsonNode b : batches) {
+            long menuId = b.path("menuItemId").asLong();
+            if (menuId == d1.getId()) d1Batch = b;
+            if (menuId == d2.getId()) d2Batch = b;
+            if (menuId == d3.getId()) d3Batch = b;
+        }
+
+        org.junit.jupiter.api.Assertions.assertNotNull(d1Batch);
+        org.junit.jupiter.api.Assertions.assertNotNull(d2Batch);
+        org.junit.jupiter.api.Assertions.assertNotNull(d3Batch);
+        org.junit.jupiter.api.Assertions.assertEquals(2, d1Batch.path("totalQuantity").asInt());
+        org.junit.jupiter.api.Assertions.assertEquals(2, d2Batch.path("totalQuantity").asInt());
+        org.junit.jupiter.api.Assertions.assertEquals(1, d3Batch.path("totalQuantity").asInt());
+
+        // Batch update d1 items PENDING -> COOKING
+        long item1 = d1Batch.path("items").get(0).path("id").asLong();
+        long item2 = d1Batch.path("items").get(1).path("id").asLong();
+        mockMvc.perform(patch("/api/kitchen/items/batch-status")
+                        .header("Authorization", "Bearer " + chefToken)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                { "orderItemIds": [%d, %d], "status": "COOKING" }
+                                """.formatted(item1, item2)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(2))
+                .andExpect(jsonPath("$.data[0].kitchenStatus").value("COOKING"))
+                .andExpect(jsonPath("$.data[1].kitchenStatus").value("COOKING"));
     }
 }

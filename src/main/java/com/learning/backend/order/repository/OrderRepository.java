@@ -19,6 +19,8 @@ public interface OrderRepository extends JpaRepository<Order, Long>, JpaSpecific
 
     Optional<Order> findFirstByTableIdAndStatusAndDeletedFalseOrderByIdDesc(Long tableId, OrderStatus status);
 
+    List<Order> findByStatusAndDeletedFalse(OrderStatus status);
+
     List<Order> findByStatusAndDeletedFalseAndTableIdIn(OrderStatus status, Collection<Long> tableIds);
 
     /** Khóa dòng Order (SELECT ... FOR UPDATE) chống 2 thu ngân thanh toán trùng cùng lúc */
