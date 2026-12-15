@@ -2,7 +2,10 @@ package com.learning.backend.table.controller;
 
 import com.learning.backend.common.dto.ApiResponse;
 import com.learning.backend.common.dto.PageResponse;
+import com.learning.backend.table.dto.BindTableDeviceRequest;
 import com.learning.backend.table.dto.CreateTableRequest;
+import com.learning.backend.table.dto.TableDeviceBindingResponse;
+import com.learning.backend.table.dto.TableDeviceLogResponse;
 import com.learning.backend.table.dto.TableFilterRequest;
 import com.learning.backend.table.dto.TableResponse;
 import com.learning.backend.table.dto.TransferTableRequest;
@@ -24,9 +27,13 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
+
+import java.util.List;
 
 @RestController
 @RequestMapping("/api/tables")
@@ -46,8 +53,10 @@ public class TableController {
 
     @Operation(summary = "Xem trạng thái 1 bàn ăn & đơn hiện tại (iPad tại bàn / Nhân viên)")
     @GetMapping("/{id}")
-    public ApiResponse<TableResponse> getTableById(@PathVariable Long id) {
-        return ApiResponse.ok(tableService.getTableById(id));
+    public ApiResponse<TableResponse> getTableById(
+            @PathVariable Long id,
+            @RequestHeader(value = "X-Device-Token", required = false) String deviceToken) {
+        return ApiResponse.ok(tableService.getTableById(id, deviceToken));
     }
 
     @Operation(summary = "Tạo bàn mới (Quản lý / Chủ)")
@@ -90,5 +99,28 @@ public class TableController {
             @Valid @RequestBody TransferTableRequest request) {
         return ApiResponse.ok("Chuyển bàn thành công",
                 tableService.transferTable(id, request.getToTableId()));
+    }
+
+    @Operation(summary = "Gắn iPad vào bàn bằng mã bàn + mã nhân viên 6 số (Không cần login)")
+    @PostMapping("/bind-device")
+    public ApiResponse<TableDeviceBindingResponse> bindDevice(@Valid @RequestBody BindTableDeviceRequest request) {
+        return ApiResponse.ok("Gắn thiết bị vào bàn thành công", tableService.bindDevice(request));
+    }
+
+    @Operation(summary = "Thu hồi / Gỡ thiết bị iPad đang gắn trên bàn (Quản lý / Chủ)")
+    @DeleteMapping("/{id}/device")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public ApiResponse<TableResponse> unbindDevice(
+            @PathVariable Long id,
+            @RequestParam(required = false) String reason) {
+        return ApiResponse.ok("Đã thu hồi thiết bị khỏi bàn", tableService.unbindDevice(id, reason));
+    }
+
+    @Operation(summary = "Xem lịch sử truy vết gắn / gỡ / thay thế iPad (Quản lý / Chủ)")
+    @GetMapping("/device-logs")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public ApiResponse<List<TableDeviceLogResponse>> getDeviceLogs(
+            @RequestParam(required = false) Long tableId) {
+        return ApiResponse.ok(tableService.getDeviceLogs(tableId));
     }
 }

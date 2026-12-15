@@ -6,6 +6,8 @@ import lombok.Builder;
 import lombok.Data;
 import lombok.NoArgsConstructor;
 
+import java.time.LocalDateTime;
+
 @Data
 @Builder
 @NoArgsConstructor
@@ -20,4 +22,9 @@ public class TableResponse {
     private String statusLabel;
     private Long activeOrderId;
     private boolean paymentRequested;
+    private boolean deviceBound;
+    private String boundDeviceId;
+    private String boundDeviceName;
+    private String boundByName;
+    private LocalDateTime boundAt;
 }

@@ -10,6 +10,7 @@ import com.learning.backend.auth.entity.Role;
 import com.learning.backend.auth.entity.User;
 import com.learning.backend.auth.repository.UserRepository;
 import com.learning.backend.auth.repository.UserSpecification;
+import com.learning.backend.auth.service.StaffCodeGenerator;
 import com.learning.backend.auth.service.UserService;
 import com.learning.backend.common.dto.PageResponse;
 import com.learning.backend.common.exception.BusinessException;
@@ -35,6 +36,7 @@ public class UserServiceImpl implements UserService {
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
+    private final StaffCodeGenerator staffCodeGenerator;
 
     @Override
     public PageResponse<UserResponse> searchUsers(UserFilterRequest filter, Pageable pageable) {
@@ -62,6 +64,7 @@ public class UserServiceImpl implements UserService {
                 .password(passwordEncoder.encode(request.getPassword()))
                 .fullName(request.getFullName().trim())
                 .phone(request.getPhone())
+                .staffCode(staffCodeGenerator.generateUniqueStaffCode())
                 .role(request.getRole())
                 .active(true)
                 .build();
@@ -157,12 +160,22 @@ public class UserServiceImpl implements UserService {
         }
     }
 
+    @Override
+    @Transactional
+    public UserResponse resetStaffCode(Long id) {
+        User user = userRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy người dùng với id: " + id));
+        user.setStaffCode(staffCodeGenerator.generateUniqueStaffCode());
+        return toResponse(userRepository.save(user));
+    }
+
     private UserResponse toResponse(User user) {
         return UserResponse.builder()
                 .id(user.getId())
                 .username(user.getUsername())
                 .fullName(user.getFullName())
                 .phone(user.getPhone())
+                .staffCode(user.getStaffCode())
                 .role(user.getRole())
                 .roleLabel(user.getRole() != null ? user.getRole().getLabel() : null)
                 .active(user.isActive())

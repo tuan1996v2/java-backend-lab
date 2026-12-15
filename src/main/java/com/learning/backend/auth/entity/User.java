@@ -41,4 +41,8 @@ public class User extends BaseEntity {
 
     @Column(length = 20)
     private String phone;
+
+    /** Mã nhân viên 6 chữ số (tự sinh khi tạo account, dùng để thao tác nhanh/gắn iPad) */
+    @Column(name = "staff_code", unique = true, length = 6)
+    private String staffCode;
 }

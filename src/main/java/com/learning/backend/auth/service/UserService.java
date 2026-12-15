@@ -33,4 +33,6 @@ public interface UserService {
     UserResponse updateMyProfile(String username, UpdateProfileRequest request);
 
     void changeMyPassword(String username, ChangePasswordRequest request);
+
+    UserResponse resetStaffCode(Long id);
 }

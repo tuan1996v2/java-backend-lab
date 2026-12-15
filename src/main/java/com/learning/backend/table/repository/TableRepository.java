@@ -17,6 +17,8 @@ public interface TableRepository extends JpaRepository<DiningTable, Long>, JpaSp
 
     Optional<DiningTable> findByCodeIgnoreCaseAndDeletedFalse(String code);
 
+    Optional<DiningTable> findByBoundDeviceIdAndDeletedFalse(String boundDeviceId);
+
     long countByAreaIgnoreCaseAndDeletedFalse(String area);
 
     List<DiningTable> findByAreaIgnoreCaseAndDeletedFalse(String area);

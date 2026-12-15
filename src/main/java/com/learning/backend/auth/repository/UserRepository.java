@@ -13,4 +13,8 @@ public interface UserRepository extends JpaRepository<User, Long>, JpaSpecificat
     Optional<User> findByUsernameAndDeletedFalse(String username);
 
     boolean existsByUsernameIgnoreCaseAndDeletedFalse(String username);
+
+    boolean existsByStaffCode(String staffCode);
+
+    Optional<User> findByStaffCodeAndDeletedFalse(String staffCode);
 }

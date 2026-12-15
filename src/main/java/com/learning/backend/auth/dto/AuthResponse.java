@@ -18,5 +18,6 @@ public class AuthResponse {
     private String username;
     private String fullName;
     private String phone;
+    private String staffCode;
     private Role role;
 }

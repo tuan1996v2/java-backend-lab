@@ -73,6 +73,13 @@ public class UserController {
         return ApiResponse.ok("Cập nhật quyền thành công", userService.updateUserRole(id, role));
     }
 
+    @Operation(summary = "Quản lý cấp lại mã nhân viên 6 số mới")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    @PatchMapping("/{id}/reset-staff-code")
+    public ApiResponse<UserResponse> resetStaffCode(@PathVariable Long id) {
+        return ApiResponse.ok("Đã cấp lại mã nhân viên mới", userService.resetStaffCode(id));
+    }
+
     @Operation(summary = "Xem thông tin tài khoản hiện tại")
     @PreAuthorize("isAuthenticated()")
     @GetMapping("/me")

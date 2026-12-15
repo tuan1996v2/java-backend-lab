@@ -148,10 +148,11 @@ public class OrderServiceImpl implements OrderService {
         // đây
         @Override
         @Transactional
-        public OrderResponse createOrder(CreateOrderRequest request) {
+        public OrderResponse createOrder(CreateOrderRequest request, String deviceToken) {
                 DiningTable table = tableRepository.findByIdAndDeletedFalse(request.getTableId())
                                 .orElseThrow(() -> new ResourceNotFoundException(
                                                 "Không tìm thấy bàn với id: " + request.getTableId()));
+                validateDeviceTokenIfAnonymous(table, deviceToken);
                 if (table.getStatus() == TableStatus.LOCKED) {
                         throw new BusinessException("Bàn đang bị khóa, không thể tạo đơn", HttpStatus.CONFLICT);
                 }
@@ -242,7 +243,7 @@ public class OrderServiceImpl implements OrderService {
 
         @Override
         @Transactional
-        public OrderResponse addItemToOrder(Long orderId, CreateOrderItemRequest request) {
+        public OrderResponse addItemToOrder(Long orderId, CreateOrderItemRequest request, String deviceToken) {
                 Order order = orderRepository.findByIdAndDeletedFalse(orderId).orElseThrow(
                                 () -> new ResourceNotFoundException("Không tìm thấy đơn hàng với id: " + orderId));
                 if (order.getStatus() != OrderStatus.OPEN) {
@@ -251,6 +252,7 @@ public class OrderServiceImpl implements OrderService {
                 DiningTable table = tableRepository.findByIdAndDeletedFalse(order.getTableId())
                                 .orElseThrow(() -> new ResourceNotFoundException(
                                                 "Không tìm thấy bàn với id: " + order.getTableId()));
+                validateDeviceTokenIfAnonymous(table, deviceToken);
                 if (table.getStatus() == TableStatus.LOCKED) {
                         throw new BusinessException("Bàn đang bị khóa, không thể gọi thêm món", HttpStatus.CONFLICT);
                 }
@@ -279,10 +281,14 @@ public class OrderServiceImpl implements OrderService {
 
         @Override
         @Transactional
-        public OrderResponse requestPayment(Long orderId) {
+        public OrderResponse requestPayment(Long orderId, String deviceToken) {
                 Order order = orderRepository.findByIdAndDeletedFalse(orderId)
                                 .orElseThrow(() -> new ResourceNotFoundException(
                                                 "Không tìm thấy đơn hàng với id: " + orderId));
+                DiningTable table = tableRepository.findByIdAndDeletedFalse(order.getTableId())
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                "Không tìm thấy bàn với id: " + order.getTableId()));
+                validateDeviceTokenIfAnonymous(table, deviceToken);
                 if (order.getStatus() != OrderStatus.OPEN) {
                         throw new BusinessException("Đơn hàng đã đóng, không thể yêu cầu thanh toán",
                                         HttpStatus.CONFLICT);
@@ -291,6 +297,17 @@ public class OrderServiceImpl implements OrderService {
                 order.setPaymentRequestedAt(LocalDateTime.now());
                 orderRepository.save(order);
                 return getOrderDetail(orderId);
+        }
+
+        private void validateDeviceTokenIfAnonymous(DiningTable table, String deviceToken) {
+                if (isStaffAuthenticated() || table.getDeviceToken() == null) {
+                        return;
+                }
+                if (deviceToken == null || !deviceToken.equals(table.getDeviceToken())) {
+                        throw new BusinessException(
+                                        "Thiết bị chưa được gắn hoặc đã bị thu hồi khỏi bàn này",
+                                        HttpStatus.UNAUTHORIZED);
+                }
         }
 
         private boolean isStaffAuthenticated() {

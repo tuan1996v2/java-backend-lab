@@ -21,6 +21,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
+import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
@@ -43,8 +44,10 @@ public class OrderController {
     @PostMapping
     @ResponseStatus(HttpStatus.CREATED)
     @PreAuthorize("isAnonymous() or hasAnyRole('WAITER', 'CASHIER', 'MANAGER', 'ADMIN')")
-    public ApiResponse<OrderResponse> createOrder(@Valid @RequestBody CreateOrderRequest request) {
-        return ApiResponse.ok("Đặt món thành công", orderService.createOrder(request));
+    public ApiResponse<OrderResponse> createOrder(
+            @Valid @RequestBody CreateOrderRequest request,
+            @RequestHeader(value = "X-Device-Token", required = false) String deviceToken) {
+        return ApiResponse.ok("Đặt món thành công", orderService.createOrder(request, deviceToken));
     }
 
     @Operation(summary = "Lấy danh sách đơn hàng (Nhân viên)")
@@ -59,14 +62,17 @@ public class OrderController {
     @PostMapping("/{id}/items")
     @PreAuthorize("isAnonymous() or hasAnyRole('WAITER', 'CASHIER', 'MANAGER', 'ADMIN')")
     public ApiResponse<OrderResponse> addItemToOrder(@PathVariable Long id,
-            @Valid @RequestBody CreateOrderItemRequest request) {
-        return ApiResponse.ok("Thêm món thành công", orderService.addItemToOrder(id, request));
+            @Valid @RequestBody CreateOrderItemRequest request,
+            @RequestHeader(value = "X-Device-Token", required = false) String deviceToken) {
+        return ApiResponse.ok("Thêm món thành công", orderService.addItemToOrder(id, request, deviceToken));
     }
 
     @Operation(summary = "Yêu cầu thanh toán (Khách tại bàn / Phục vụ)")
     @PostMapping("/{id}/request-payment")
     @PreAuthorize("isAnonymous() or hasAnyRole('WAITER', 'CASHIER', 'MANAGER', 'ADMIN')")
-    public ApiResponse<OrderResponse> requestPayment(@PathVariable Long id) {
-        return ApiResponse.ok("Đã gửi yêu cầu thanh toán", orderService.requestPayment(id));
+    public ApiResponse<OrderResponse> requestPayment(
+            @PathVariable Long id,
+            @RequestHeader(value = "X-Device-Token", required = false) String deviceToken) {
+        return ApiResponse.ok("Đã gửi yêu cầu thanh toán", orderService.requestPayment(id, deviceToken));
     }
 }

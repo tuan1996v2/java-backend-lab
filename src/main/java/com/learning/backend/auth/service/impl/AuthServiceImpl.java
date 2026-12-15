@@ -8,6 +8,7 @@ import com.learning.backend.auth.entity.User;
 import com.learning.backend.auth.repository.UserRepository;
 import com.learning.backend.auth.security.JwtService;
 import com.learning.backend.auth.service.AuthService;
+import com.learning.backend.auth.service.StaffCodeGenerator;
 import com.learning.backend.common.exception.BusinessException;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -23,6 +24,7 @@ public class AuthServiceImpl implements AuthService {
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
     private final JwtService jwtService;
+    private final StaffCodeGenerator staffCodeGenerator;
 
     @Override
     @Transactional
@@ -42,6 +44,7 @@ public class AuthServiceImpl implements AuthService {
                 .password(password)
                 .fullName(request.getFullName().trim())
                 .phone(request.getPhone() != null ? request.getPhone().trim() : null)
+                .staffCode(staffCodeGenerator.generateUniqueStaffCode())
                 .role(Role.STAFF)
                 .active(true)
                 .build();
@@ -53,6 +56,7 @@ public class AuthServiceImpl implements AuthService {
                 .username(saved.getUsername())
                 .fullName(saved.getFullName())
                 .phone(saved.getPhone())
+                .staffCode(saved.getStaffCode())
                 .role(saved.getRole())
                 .build();
     }
@@ -79,6 +83,7 @@ public class AuthServiceImpl implements AuthService {
                 .username(user.getUsername())
                 .fullName(user.getFullName())
                 .phone(user.getPhone())
+                .staffCode(user.getStaffCode())
                 .role(user.getRole())
                 .build();
     }

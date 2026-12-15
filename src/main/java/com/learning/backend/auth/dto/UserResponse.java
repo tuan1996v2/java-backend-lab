@@ -17,6 +17,7 @@ public class UserResponse {
     private String username;
     private String fullName;
     private String phone;
+    private String staffCode;
     private Role role;
     private String roleLabel;
     private boolean active;
