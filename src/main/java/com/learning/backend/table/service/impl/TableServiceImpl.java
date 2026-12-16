@@ -91,9 +91,14 @@ public class TableServiceImpl implements TableService {
         DiningTable table = tableRepository.findByIdAndDeletedFalse(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy bàn với id: " + id));
         if (!isStaffAuthenticated() && table.getDeviceToken() != null) {
-            if (deviceToken == null || !deviceToken.equals(table.getDeviceToken())) {
+            if (deviceToken == null || deviceToken.isBlank()) {
                 throw new BusinessException(
-                        "Thiết bị chưa được gắn hoặc đã bị thu hồi khỏi bàn này",
+                        "Thiếu header X-Device-Token của thiết bị iPad tại bàn",
+                        HttpStatus.UNAUTHORIZED);
+            }
+            if (!deviceToken.equals(table.getDeviceToken())) {
+                throw new BusinessException(
+                        "Token thiết bị không hợp lệ hoặc đã bị thu hồi khỏi bàn này",
                         HttpStatus.UNAUTHORIZED);
             }
         }
