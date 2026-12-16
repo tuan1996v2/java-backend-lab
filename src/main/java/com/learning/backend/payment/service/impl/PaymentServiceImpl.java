@@ -96,8 +96,7 @@ public class PaymentServiceImpl implements PaymentService {
             throw new BusinessException("Đơn hàng đã được thanh toán ", HttpStatus.CONFLICT);
         }
         if (order.getStatus() == OrderStatus.CANCELLED) {
-            throw new BusinessException("Đơn hàng đã bị huỷ ");
-
+            throw new BusinessException("Đơn hàng đã bị huỷ", HttpStatus.CONFLICT);
         }
         BigDecimal subTotal = order.getTotalAmount();
         BigDecimal vatAmount = subTotal.multiply(request.getVatPercent()).divide(BigDecimal.valueOf(100), 2,

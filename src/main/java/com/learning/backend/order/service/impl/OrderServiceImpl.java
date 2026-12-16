@@ -195,8 +195,8 @@ public class OrderServiceImpl implements OrderService {
                                         .orElseThrow(() -> new ResourceNotFoundException(
                                                         "Không tìm thấy món ăn với id: " + item.getMenuItemId()));
                         if (menuItem.getStatus() == MenuItemStatus.SOLD_OUT) {
-                                throw new BusinessException("Món ăn đã hết hàng");
-
+                                throw new BusinessException("Món ăn đã hết hàng: " + menuItem.getName(),
+                                                HttpStatus.CONFLICT);
                         }
                         BigDecimal lineTotal = menuItem.getPrice().multiply(BigDecimal.valueOf(item.getQuantity()));
                         totalAmount = totalAmount.add(lineTotal);
@@ -257,7 +257,7 @@ public class OrderServiceImpl implements OrderService {
                 Order order = orderRepository.findByIdAndDeletedFalse(orderId).orElseThrow(
                                 () -> new ResourceNotFoundException("Không tìm thấy đơn hàng với id: " + orderId));
                 if (order.getStatus() != OrderStatus.OPEN) {
-                        throw new BusinessException("Đơn hàng đã đóng, không thể gọi thêm món");
+                        throw new BusinessException("Đơn hàng đã đóng, không thể gọi thêm món", HttpStatus.CONFLICT);
                 }
                 DiningTable table = tableRepository.findByIdAndDeletedFalse(order.getTableId())
                                 .orElseThrow(() -> new ResourceNotFoundException(
@@ -269,7 +269,7 @@ public class OrderServiceImpl implements OrderService {
                 MenuItem item = menuItemRepository.findById(request.getMenuItemId())
                                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy món ăn"));
                 if (item.getStatus() == MenuItemStatus.SOLD_OUT) {
-                        throw new BusinessException("Món ăn đã hết hàng");
+                        throw new BusinessException("Món ăn đã hết hàng: " + item.getName(), HttpStatus.CONFLICT);
                 }
                 BigDecimal lineTotal = item.getPrice().multiply(BigDecimal.valueOf(request.getQuantity()));
                 OrderItem orderItem = OrderItem.builder()
