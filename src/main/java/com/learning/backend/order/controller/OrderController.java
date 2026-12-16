@@ -17,6 +17,7 @@ import org.springframework.data.domain.Pageable;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -74,5 +75,24 @@ public class OrderController {
             @PathVariable Long id,
             @RequestHeader(value = "X-Device-Token", required = false) String deviceToken) {
         return ApiResponse.ok("Đã gửi yêu cầu thanh toán", orderService.requestPayment(id, deviceToken));
+    }
+
+    @Operation(summary = "Hủy 1 món trong đơn hàng đang mở")
+    @DeleteMapping("/{id}/items/{itemId}")
+    @PreAuthorize("isAnonymous() or hasAnyRole('WAITER', 'CASHIER', 'MANAGER', 'ADMIN')")
+    public ApiResponse<OrderResponse> cancelOrderItem(
+            @PathVariable Long id,
+            @PathVariable Long itemId,
+            @RequestHeader(value = "X-Device-Token", required = false) String deviceToken) {
+        return ApiResponse.ok("Hủy món thành công", orderService.cancelOrderItem(id, itemId, deviceToken));
+    }
+
+    @Operation(summary = "Hủy toàn bộ đơn hàng đang mở (Khách tại bàn khi bếp chưa nấu / Nhân viên)")
+    @PostMapping("/{id}/cancel")
+    @PreAuthorize("isAnonymous() or hasAnyRole('WAITER', 'CASHIER', 'MANAGER', 'ADMIN')")
+    public ApiResponse<OrderResponse> cancelOrder(
+            @PathVariable Long id,
+            @RequestHeader(value = "X-Device-Token", required = false) String deviceToken) {
+        return ApiResponse.ok("Hủy đơn hàng thành công", orderService.cancelOrder(id, deviceToken));
     }
 }

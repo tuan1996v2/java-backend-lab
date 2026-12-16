@@ -4,6 +4,7 @@ import com.learning.backend.common.dto.PageResponse;
 import com.learning.backend.common.exception.BusinessException;
 import com.learning.backend.common.exception.ResourceNotFoundException;
 import com.learning.backend.menu.dto.CategoryFilterRequest;
+import com.learning.backend.menu.dto.CategoryRequest;
 import com.learning.backend.menu.dto.CategoryResponse;
 import com.learning.backend.menu.dto.MenuItemRequest;
 import com.learning.backend.menu.dto.MenuItemResponse;
@@ -168,6 +169,94 @@ public class MenuServiceImpl implements MenuService {
         Page<CategoryResponse> page = categoryRepository.findAll(spec, pageable)
                 .map(menuItemMapper::toCategoryResponse);
         return PageResponse.from(page);
+    }
 
+    @Override
+    @Transactional
+    public MenuItemResponse updateMenuItem(Long id, MenuItemRequest request) {
+        MenuItem existing = menuItemRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy món ăn với id: " + id));
+        String code = request.getCode().trim().toUpperCase();
+        if (menuItemRepository.existsByCodeIgnoreCaseAndDeletedFalseAndIdNot(code, id)) {
+            throw new BusinessException("Mã món đã tồn tại: " + code, HttpStatus.CONFLICT);
+        }
+        Category category = categoryRepository.findByIdAndDeletedFalse(request.getCategoryId())
+                .orElseThrow(() -> new ResourceNotFoundException(
+                        "Không tìm thấy danh mục với id: " + request.getCategoryId()));
+        existing.setCategory(category);
+        existing.setCode(code);
+        existing.setName(request.getName().trim());
+        existing.setPrice(request.getPrice());
+        existing.setImageUrl(request.getImageUrl());
+        existing.setDescription(request.getDescription());
+        if (request.getStatus() != null) {
+            existing.setStatus(request.getStatus());
+        }
+        return menuItemMapper.toResponse(menuItemRepository.save(existing));
+    }
+
+    @Override
+    @Transactional
+    public MenuItemResponse updateMenuItemStatus(Long id, MenuItemStatus status) {
+        MenuItem existing = menuItemRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy món ăn với id: " + id));
+        existing.setStatus(status);
+        return menuItemMapper.toResponse(menuItemRepository.save(existing));
+    }
+
+    @Override
+    @Transactional
+    public void deleteMenuItem(Long id) {
+        MenuItem existing = menuItemRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy món ăn với id: " + id));
+        existing.setDeleted(true);
+        menuItemRepository.save(existing);
+    }
+
+    @Override
+    @Transactional
+    public CategoryResponse createCategory(CategoryRequest request) {
+        String name = request.getName().trim();
+        if (categoryRepository.existsByNameIgnoreCaseAndDeletedFalse(name)) {
+            throw new BusinessException("Danh mục đã tồn tại: " + name, HttpStatus.CONFLICT);
+        }
+        Category category = Category.builder()
+                .name(name)
+                .sortOrder(request.getSortOrder() != null ? request.getSortOrder() : 0)
+                .active(request.isActive())
+                .build();
+        return menuItemMapper.toCategoryResponse(categoryRepository.save(category));
+    }
+
+    @Override
+    @Transactional
+    public CategoryResponse updateCategory(Long id, CategoryRequest request) {
+        Category category = categoryRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy danh mục với id: " + id));
+        String name = request.getName().trim();
+        if (categoryRepository.existsByNameIgnoreCaseAndDeletedFalseAndIdNot(name, id)) {
+            throw new BusinessException("Danh mục đã tồn tại: " + name, HttpStatus.CONFLICT);
+        }
+        category.setName(name);
+        if (request.getSortOrder() != null) {
+            category.setSortOrder(request.getSortOrder());
+        }
+        category.setActive(request.isActive());
+        return menuItemMapper.toCategoryResponse(categoryRepository.save(category));
+    }
+
+    @Override
+    @Transactional
+    public void deleteCategory(Long id) {
+        Category category = categoryRepository.findByIdAndDeletedFalse(id)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy danh mục với id: " + id));
+        long count = menuItemRepository.countByCategoryIdAndDeletedFalse(id);
+        if (count > 0) {
+            throw new BusinessException(
+                    "Danh mục '" + category.getName() + "' đang có " + count + " món ăn, vui lòng chuyển hoặc xóa món trước",
+                    HttpStatus.CONFLICT);
+        }
+        category.setDeleted(true);
+        categoryRepository.save(category);
     }
 }

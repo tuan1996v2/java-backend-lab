@@ -26,4 +26,8 @@ public interface OrderService {
     OrderResponse addItemToOrder(Long orderId, CreateOrderItemRequest request, String deviceToken);
 
     OrderResponse requestPayment(Long orderId, String deviceToken);
+
+    OrderResponse cancelOrderItem(Long orderId, Long itemId, String deviceToken);
+
+    OrderResponse cancelOrder(Long orderId, String deviceToken);
 }

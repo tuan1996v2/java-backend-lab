@@ -4,6 +4,8 @@ import com.learning.backend.auth.entity.Role;
 import com.learning.backend.auth.entity.User;
 import com.learning.backend.auth.repository.UserRepository;
 import com.learning.backend.auth.service.StaffCodeGenerator;
+import com.learning.backend.inventory.entity.Ingredient;
+import com.learning.backend.inventory.repository.IngredientRepository;
 import com.learning.backend.kitchen.entity.KitchenItemStatus;
 import com.learning.backend.menu.entity.Category;
 import com.learning.backend.menu.entity.MenuItem;
@@ -57,6 +59,7 @@ public class RestaurantDataSeeder implements CommandLineRunner {
     private final FloorRepository floorRepository;
     private final TableRepository tableRepository;
     private final TableDeviceLogRepository tableDeviceLogRepository;
+    private final IngredientRepository ingredientRepository;
     private final UserRepository userRepository;
     private final StaffCodeGenerator staffCodeGenerator;
     private final OrderRepository orderRepository;
@@ -190,6 +193,7 @@ public class RestaurantDataSeeder implements CommandLineRunner {
         seedTables();
         bindSampleDevicesToOccupiedTables();
         seedOrdersAndPayments();
+        seedIngredients();
     }
 
     private void seedCategoriesAndMenu() {
@@ -508,5 +512,21 @@ public class RestaurantDataSeeder implements CommandLineRunner {
                     .method(paymentMethod)
                     .build());
         }
+    }
+
+    private void seedIngredients() {
+        if (ingredientRepository.count() > 0) {
+            return;
+        }
+        ingredientRepository.saveAll(List.of(
+                Ingredient.builder().code("NL-001").name("Thịt thăn bò Úc").unit("kg").quantity(new BigDecimal("18.50")).minThreshold(new BigDecimal("5.00")).costPrice(new BigDecimal("280000")).build(),
+                Ingredient.builder().code("NL-002").name("Tôm sú tươi").unit("kg").quantity(new BigDecimal("12.00")).minThreshold(new BigDecimal("4.00")).costPrice(new BigDecimal("260000")).build(),
+                Ingredient.builder().code("NL-003").name("Cá hồi Na Uy fillet").unit("kg").quantity(new BigDecimal("3.20")).minThreshold(new BigDecimal("4.00")).costPrice(new BigDecimal("450000")).build(),
+                Ingredient.builder().code("NL-004").name("Cua Cà Mau").unit("kg").quantity(new BigDecimal("0.00")).minThreshold(new BigDecimal("3.00")).costPrice(new BigDecimal("380000")).build(),
+                Ingredient.builder().code("NL-005").name("Bánh phở tươi").unit("kg").quantity(new BigDecimal("25.00")).minThreshold(new BigDecimal("8.00")).costPrice(new BigDecimal("22000")).build(),
+                Ingredient.builder().code("NL-006").name("Gạo ST25").unit("kg").quantity(new BigDecimal("50.00")).minThreshold(new BigDecimal("15.00")).costPrice(new BigDecimal("32000")).build(),
+                Ingredient.builder().code("NL-007").name("Trà đào đóng hộp").unit("hộp").quantity(new BigDecimal("24.00")).minThreshold(new BigDecimal("6.00")).costPrice(new BigDecimal("45000")).build(),
+                Ingredient.builder().code("NL-008").name("Bia thủ công IPA").unit("chai").quantity(new BigDecimal("48.00")).minThreshold(new BigDecimal("12.00")).costPrice(new BigDecimal("35000")).build()
+        ));
     }
 }

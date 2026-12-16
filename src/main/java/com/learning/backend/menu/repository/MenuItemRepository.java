@@ -32,6 +32,10 @@ public interface MenuItemRepository
 
     boolean existsByCodeIgnoreCaseAndDeletedFalse(String code);
 
+    boolean existsByCodeIgnoreCaseAndDeletedFalseAndIdNot(String code, Long id);
+
+    long countByCategoryIdAndDeletedFalse(Long categoryId);
+
     // TODO 2 (Optional — dùng khi tìm chi tiết 1 món chưa xóa):
     // Khai báo hàm trả về `Optional<MenuItem>` tên `findByIdAndDeletedFalse(Long
     // id)`

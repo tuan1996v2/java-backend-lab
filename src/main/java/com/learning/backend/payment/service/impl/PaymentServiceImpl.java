@@ -3,14 +3,18 @@ package com.learning.backend.payment.service.impl;
 import com.learning.backend.common.dto.PageResponse;
 import com.learning.backend.common.exception.BusinessException;
 import com.learning.backend.common.exception.ResourceNotFoundException;
+import com.learning.backend.common.realtime.RealtimeEventService;
 import com.learning.backend.order.dto.OrderResponse;
 import com.learning.backend.order.entity.Order;
 import com.learning.backend.order.entity.OrderStatus;
 import com.learning.backend.order.repository.OrderRepository;
 import com.learning.backend.payment.dto.CheckoutRequest;
+import com.learning.backend.payment.dto.DailyRevenueProjection;
 import com.learning.backend.payment.dto.PaymentFilterRequest;
 import com.learning.backend.payment.dto.PaymentResponse;
 import com.learning.backend.payment.dto.RevenueByMethodProjection;
+import com.learning.backend.payment.dto.TopMenuItemProjection;
+import com.learning.backend.payment.dto.VietQrResponse;
 import com.learning.backend.payment.entity.Payment;
 import com.learning.backend.payment.repository.PaymentRepository;
 import com.learning.backend.payment.repository.PaymentSpecification;
@@ -30,6 +34,10 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
+import java.net.URLEncoder;
+import java.nio.charset.StandardCharsets;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 
 @Service
@@ -40,6 +48,7 @@ public class PaymentServiceImpl implements PaymentService {
     private final PaymentRepository paymentRepository;
     private final OrderRepository orderRepository;
     private final TableRepository tableRepository;
+    private final RealtimeEventService realtimeEventService;
 
     /**
      * BÀI TẬP PAYMENT (Phần 1/2 — Checkout VAT + Voucher + Lock chống thanh toán
@@ -120,7 +129,9 @@ public class PaymentServiceImpl implements PaymentService {
             table.setStatus(TableStatus.AVAILABLE);
             tableRepository.save(table);
         }
-        return toResponse(savedPayment);
+        PaymentResponse response = toResponse(savedPayment);
+        realtimeEventService.publish(RealtimeEventService.CHANNEL_ALL, "PAYMENT_COMPLETED", response);
+        return response;
     }
 
     @Override
@@ -137,4 +148,55 @@ public class PaymentServiceImpl implements PaymentService {
         return paymentRepository.getRevenueByMethod();
     }
 
+    @Override
+    public List<DailyRevenueProjection> getDailyRevenueReport(LocalDate fromDate, LocalDate toDate) {
+        LocalDate end = toDate != null ? toDate : LocalDate.now();
+        LocalDate start = fromDate != null ? fromDate : end.minusDays(6);
+        return paymentRepository.getDailyRevenue(start.atStartOfDay(), end.atTime(LocalTime.MAX));
+    }
+
+    @Override
+    public List<TopMenuItemProjection> getTopSellingItems(int limit) {
+        int safeLimit = Math.max(1, Math.min(limit, 50));
+        return paymentRepository.getTopSellingItems(safeLimit);
+    }
+
+    @Override
+    public VietQrResponse generateVietQr(Long orderId, BigDecimal vatPercent, BigDecimal discountAmount) {
+        Order order = orderRepository.findByIdAndDeletedFalse(orderId)
+                .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy order với id: " + orderId));
+        BigDecimal safeVat = vatPercent != null ? vatPercent : BigDecimal.ZERO;
+        BigDecimal safeDiscount = discountAmount != null ? discountAmount : BigDecimal.ZERO;
+
+        BigDecimal subtotal = order.getTotalAmount();
+        BigDecimal vatAmount = subtotal.multiply(safeVat).divide(BigDecimal.valueOf(100), 2, RoundingMode.HALF_UP);
+        BigDecimal finalAmount = subtotal.add(vatAmount).subtract(safeDiscount).max(BigDecimal.ZERO);
+
+        String bankId = "MB";
+        String accountNo = "0901234567";
+        String accountName = "NHA HANG VIET";
+        String addInfo = "TT " + order.getOrderCode();
+
+        String qrUrl = String.format(
+                "https://img.vietqr.io/image/%s-%s-compact2.png?amount=%s&addInfo=%s&accountName=%s",
+                bankId,
+                accountNo,
+                finalAmount.setScale(0, RoundingMode.HALF_UP).toPlainString(),
+                URLEncoder.encode(addInfo, StandardCharsets.UTF_8),
+                URLEncoder.encode(accountName, StandardCharsets.UTF_8));
+
+        return VietQrResponse.builder()
+                .orderId(order.getId())
+                .orderCode(order.getOrderCode())
+                .subtotal(subtotal)
+                .vatAmount(vatAmount)
+                .discountAmount(safeDiscount)
+                .finalAmount(finalAmount)
+                .bankId(bankId)
+                .accountNo(accountNo)
+                .accountName(accountName)
+                .addInfo(addInfo)
+                .qrCodeUrl(qrUrl)
+                .build();
+    }
 }

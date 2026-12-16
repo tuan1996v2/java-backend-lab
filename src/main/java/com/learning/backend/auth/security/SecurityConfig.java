@@ -51,7 +51,9 @@ public class SecurityConfig {
                         // Luồng iPad cố định tại bàn: Gắn iPad bằng mã nhân viên 6 số, xem thực đơn, xem đúng bàn đang gắn, đặt/thêm món, xem đơn & gọi thanh toán
                         .requestMatchers(HttpMethod.POST, "/api/tables/bind-device").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/menu/**", "/api/tables/{id:[0-9]+}").permitAll()
-                        .requestMatchers(HttpMethod.POST, "/api/orders", "/api/orders/*/items", "/api/orders/*/request-payment").permitAll()
+                        .requestMatchers(HttpMethod.GET, "/api/payments/vietqr/{orderId:[0-9]+}").permitAll()
+                        .requestMatchers(HttpMethod.POST, "/api/orders", "/api/orders/*/items", "/api/orders/*/request-payment", "/api/orders/*/cancel").permitAll()
+                        .requestMatchers(HttpMethod.DELETE, "/api/orders/*/items/*").permitAll()
                         .requestMatchers(HttpMethod.GET, "/api/orders/{id:[0-9]+}").permitAll()
                         .anyRequest().authenticated()
                 )

@@ -3,6 +3,7 @@ package com.learning.backend.menu.controller;
 import com.learning.backend.common.dto.ApiResponse;
 import com.learning.backend.common.dto.PageResponse;
 import com.learning.backend.menu.dto.CategoryFilterRequest;
+import com.learning.backend.menu.dto.CategoryRequest;
 import com.learning.backend.menu.dto.CategoryResponse;
 import com.learning.backend.menu.dto.MenuItemFilterRequest;
 import com.learning.backend.menu.dto.MenuItemRequest;
@@ -20,8 +21,13 @@ import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.PutMapping;
+import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseStatus;
@@ -179,11 +185,60 @@ public class MenuController {
 
     @Operation(summary = "tìm kiếm có điều kiện category")
     @GetMapping("/categories/search")
-    @PreAuthorize("hasAnyRole('CASHIER', 'ADMIN')")
+    @PreAuthorize("hasAnyRole('CASHIER', 'ADMIN', 'MANAGER')")
     public ApiResponse<PageResponse<CategoryResponse>> searchCategories(@ParameterObject CategoryFilterRequest filter,
             @ParameterObject @PageableDefault(size = 20, sort = "id") Pageable pageable) {
-
         return ApiResponse.ok(menuService.searchCategories(filter, pageable));
     }
 
+    @Operation(summary = "Cập nhật thông tin món ăn (Quản lý / Chủ)")
+    @PutMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public ApiResponse<MenuItemResponse> updateMenuItem(
+            @PathVariable Long id,
+            @Valid @RequestBody MenuItemRequest request) {
+        return ApiResponse.ok("Cập nhật món ăn thành công", menuService.updateMenuItem(id, request));
+    }
+
+    @Operation(summary = "Bật/Tắt trạng thái món ăn (Còn món / Hết món)")
+    @PatchMapping("/{id}/status")
+    @PreAuthorize("hasAnyRole('CHEF', 'MANAGER', 'ADMIN')")
+    public ApiResponse<MenuItemResponse> updateMenuItemStatus(
+            @PathVariable Long id,
+            @RequestParam MenuItemStatus status) {
+        return ApiResponse.ok("Cập nhật trạng thái món thành công", menuService.updateMenuItemStatus(id, status));
+    }
+
+    @Operation(summary = "Xóa mềm món ăn (Quản lý / Chủ)")
+    @DeleteMapping("/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public ApiResponse<Void> deleteMenuItem(@PathVariable Long id) {
+        menuService.deleteMenuItem(id);
+        return ApiResponse.ok("Xóa món ăn thành công", null);
+    }
+
+    @Operation(summary = "Thêm danh mục món ăn (Quản lý / Chủ)")
+    @PostMapping("/categories")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    @ResponseStatus(HttpStatus.CREATED)
+    public ApiResponse<CategoryResponse> createCategory(@Valid @RequestBody CategoryRequest request) {
+        return ApiResponse.ok("Tạo danh mục thành công", menuService.createCategory(request));
+    }
+
+    @Operation(summary = "Sửa danh mục món ăn (Quản lý / Chủ)")
+    @PutMapping("/categories/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public ApiResponse<CategoryResponse> updateCategory(
+            @PathVariable Long id,
+            @Valid @RequestBody CategoryRequest request) {
+        return ApiResponse.ok("Cập nhật danh mục thành công", menuService.updateCategory(id, request));
+    }
+
+    @Operation(summary = "Xóa mềm danh mục món ăn (Quản lý / Chủ)")
+    @DeleteMapping("/categories/{id}")
+    @PreAuthorize("hasAnyRole('ADMIN', 'MANAGER')")
+    public ApiResponse<Void> deleteCategory(@PathVariable Long id) {
+        menuService.deleteCategory(id);
+        return ApiResponse.ok("Xóa danh mục thành công", null);
+    }
 }

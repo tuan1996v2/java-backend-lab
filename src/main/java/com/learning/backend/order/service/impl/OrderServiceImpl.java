@@ -3,6 +3,8 @@ package com.learning.backend.order.service.impl;
 import com.learning.backend.common.dto.PageResponse;
 import com.learning.backend.common.exception.BusinessException;
 import com.learning.backend.common.exception.ResourceNotFoundException;
+import com.learning.backend.common.realtime.RealtimeEventService;
+import com.learning.backend.kitchen.entity.KitchenItemStatus;
 import com.learning.backend.menu.dto.MenuItemResponse;
 import com.learning.backend.menu.entity.MenuItem;
 import com.learning.backend.menu.entity.MenuItemStatus;
@@ -50,6 +52,7 @@ public class OrderServiceImpl implements OrderService {
         private final OrderItemRepository orderItemRepository;
         private final TableRepository tableRepository;
         private final MenuItemRepository menuItemRepository;
+        private final RealtimeEventService realtimeEventService;
 
         /**
          * BÀI TẬP ORDER NẤC 1 (Xem chi tiết 1 đơn hàng — Khóa ngoại mềm ID thuần):
@@ -217,7 +220,9 @@ public class OrderServiceImpl implements OrderService {
                 orderRepository.save(order);
                 table.setStatus(TableStatus.OCCUPIED);
                 tableRepository.save(table);
-                return getOrderDetail(order.getId());
+                OrderResponse response = getOrderDetail(order.getId());
+                realtimeEventService.publish(RealtimeEventService.CHANNEL_KITCHEN, "ORDER_CREATED", response);
+                return response;
         }
 
         private OrderResponse toResponse(Order o, String tableName) {
@@ -306,7 +311,106 @@ public class OrderServiceImpl implements OrderService {
                 order.setPaymentRequested(true);
                 order.setPaymentRequestedAt(LocalDateTime.now());
                 orderRepository.save(order);
-                return getOrderDetail(orderId);
+                OrderResponse response = getOrderDetail(orderId);
+                realtimeEventService.publish(RealtimeEventService.CHANNEL_CASHIER, "PAYMENT_REQUESTED", response);
+                return response;
+        }
+
+        @Override
+        @Transactional
+        public OrderResponse cancelOrderItem(Long orderId, Long itemId, String deviceToken) {
+                Order order = orderRepository.findByIdAndDeletedFalse(orderId)
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                "Không tìm thấy đơn hàng với id: " + orderId));
+                if (order.getStatus() != OrderStatus.OPEN) {
+                        throw new BusinessException("Đơn hàng đã đóng, không thể hủy món", HttpStatus.CONFLICT);
+                }
+                DiningTable table = tableRepository.findByIdAndDeletedFalse(order.getTableId())
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                "Không tìm thấy bàn với id: " + order.getTableId()));
+                validateDeviceTokenIfAnonymous(table, deviceToken);
+
+                OrderItem item = orderItemRepository.findById(itemId)
+                                .filter(i -> !i.isDeleted() && orderId.equals(i.getOrderId()))
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                "Không tìm thấy món trong đơn hàng"));
+                if (item.getKitchenStatus() != KitchenItemStatus.PENDING && !hasManagerOrAdminRole()) {
+                        throw new BusinessException(
+                                        "Món đã được bếp tiếp nhận chế biến, chỉ Quản lý/Chủ mới có quyền hủy",
+                                        HttpStatus.CONFLICT);
+                }
+
+                item.setDeleted(true);
+                orderItemRepository.save(item);
+
+                List<OrderItem> remainingItems = orderItemRepository.findByOrderIdAndDeletedFalse(orderId);
+                if (remainingItems.isEmpty()) {
+                        order.setTotalAmount(BigDecimal.ZERO);
+                        order.setStatus(OrderStatus.CANCELLED);
+                        orderRepository.save(order);
+
+                        if (table.getStatus() == TableStatus.OCCUPIED) {
+                                table.setStatus(TableStatus.AVAILABLE);
+                                tableRepository.save(table);
+                        }
+
+                        OrderResponse response = getOrderDetail(orderId);
+                        realtimeEventService.publish(RealtimeEventService.CHANNEL_ALL, "ORDER_CANCELLED", response);
+                        return response;
+                }
+
+                BigDecimal nextTotal = order.getTotalAmount().subtract(item.getLineTotal()).max(BigDecimal.ZERO);
+                order.setTotalAmount(nextTotal);
+                orderRepository.save(order);
+
+                OrderResponse response = getOrderDetail(orderId);
+                realtimeEventService.publish(RealtimeEventService.CHANNEL_KITCHEN, "ORDER_ITEM_CANCELLED", response);
+                return response;
+        }
+
+        @Override
+        @Transactional
+        public OrderResponse cancelOrder(Long orderId, String deviceToken) {
+                Order order = orderRepository.findByIdAndDeletedFalse(orderId)
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                "Không tìm thấy đơn hàng với id: " + orderId));
+                if (order.getStatus() != OrderStatus.OPEN) {
+                        throw new BusinessException("Chỉ có thể hủy đơn hàng đang mở", HttpStatus.CONFLICT);
+                }
+                DiningTable table = tableRepository.findByIdAndDeletedFalse(order.getTableId())
+                                .orElseThrow(() -> new ResourceNotFoundException(
+                                                "Không tìm thấy bàn với id: " + order.getTableId()));
+                validateDeviceTokenIfAnonymous(table, deviceToken);
+
+                boolean hasCookedItem = orderItemRepository.findByOrderIdAndDeletedFalse(orderId).stream()
+                                .anyMatch(item -> item.getKitchenStatus() != KitchenItemStatus.PENDING);
+                if (hasCookedItem) {
+                        throw new BusinessException(
+                                        "Đơn hàng đã có món đang nấu hoặc đã phục vụ, không thể hủy toàn bộ đơn",
+                                        HttpStatus.CONFLICT);
+                }
+
+                order.setStatus(OrderStatus.CANCELLED);
+                orderRepository.save(order);
+
+                if (table.getStatus() == TableStatus.OCCUPIED) {
+                        table.setStatus(TableStatus.AVAILABLE);
+                        tableRepository.save(table);
+                }
+
+                OrderResponse response = getOrderDetail(orderId);
+                realtimeEventService.publish(RealtimeEventService.CHANNEL_ALL, "ORDER_CANCELLED", response);
+                return response;
+        }
+
+        private boolean hasManagerOrAdminRole() {
+                Authentication auth = SecurityContextHolder.getContext().getAuthentication();
+                if (auth == null || auth.getAuthorities() == null) {
+                        return false;
+                }
+                return auth.getAuthorities().stream()
+                                .anyMatch(a -> "ROLE_ADMIN".equals(a.getAuthority())
+                                                || "ROLE_MANAGER".equals(a.getAuthority()));
         }
 
         private void validateDeviceTokenIfAnonymous(DiningTable table, String deviceToken) {

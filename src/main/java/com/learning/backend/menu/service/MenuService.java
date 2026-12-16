@@ -2,6 +2,7 @@ package com.learning.backend.menu.service;
 
 import com.learning.backend.common.dto.PageResponse;
 import com.learning.backend.menu.dto.CategoryFilterRequest;
+import com.learning.backend.menu.dto.CategoryRequest;
 import com.learning.backend.menu.dto.CategoryResponse;
 import com.learning.backend.menu.dto.MenuItemRequest;
 import com.learning.backend.menu.dto.MenuItemResponse;
@@ -36,4 +37,15 @@ public interface MenuService {
 
     MenuItemResponse createMenuItem(MenuItemRequest request);
 
+    MenuItemResponse updateMenuItem(Long id, MenuItemRequest request);
+
+    MenuItemResponse updateMenuItemStatus(Long id, MenuItemStatus status);
+
+    void deleteMenuItem(Long id);
+
+    CategoryResponse createCategory(CategoryRequest request);
+
+    CategoryResponse updateCategory(Long id, CategoryRequest request);
+
+    void deleteCategory(Long id);
 }
